@@ -1,0 +1,22 @@
+/* Alça de arrastar (To-do reorder): discreta em repouso, acesa ao passar o mouse, ao pegar ou com foco do teclado.
+   Em telas de toque (sem hover) fica sempre acesa, para continuar visível. */
+@media (hover: hover) and (pointer: fine) {
+  .reorder-handle {
+    opacity: 0.45;
+    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms ease, background-color 150ms ease;
+  }
+  [data-reorder-item]:hover .reorder-handle,
+  .reorder-handle:active,
+  .reorder-handle:focus-visible {
+    opacity: 1;
+  }
+  /* desativada (filtro ligado / um item só) mantém o visual de desligada */
+  .reorder-handle[aria-disabled='true'] {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reorder-handle {
+    transition: none;
+  }
+}

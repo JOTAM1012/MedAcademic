@@ -1,13 +1,19 @@
 // Lista que o aluno reordena arrastando pela alça (GripVertical) ou com ↑/↓ na alça.
 // - Arrastar só pela alça (dragListener desligado): cliques, rolagem no celular e botões seguem normais.
 // - Durante o arraste a ordem fica em estado local; só ao soltar chama onCommit (não grava a cada pixel).
-// - Mola suave no reposicionamento e leve elevação no item arrastado; "reduzir movimento" sem mola/escala.
+// - Movimento do "To-do reorder": ao pegar, o item sobe (escala 1,02), inclina 0,6° e ganha sombra em 180 ms;
+//   os outros abrem espaço em 220 ms; ao soltar, ele assenta no lugar em 260 ms. Curva cubic-bezier(0.22, 1, 0.36, 1).
+//   "Reduzir movimento": troca instantânea, sem escala nem inclinação.
 import React, { useRef, useState } from 'react';
 import { Reorder, useDragControls, useReducedMotion, type DragControls } from 'motion/react';
 import { GripVertical } from 'lucide-react';
+import './ReorderList.css';
 
-const SPRING = { type: 'spring' as const, stiffness: 500, damping: 40 };
+const EASE = [0.22, 1, 0.36, 1] as const;
+/** Os itens de baixo/cima abrindo espaço (220 ms) e o item solto assentando (260 ms) */
+const MOTION = { duration: 0.26, ease: EASE, layout: { duration: 0.22, ease: EASE } };
 const INSTANT = { duration: 0 };
+const LIFT_SHADOW = '0 4px 42px 0 rgba(0, 0, 0, 0.10), 0 2px 6px 0 rgba(0, 0, 0, 0.10), 0 0 0 1px var(--border)';
 
 type ItemTag = 'li' | 'div' | 'section';
 
@@ -91,7 +97,13 @@ function Item<T extends { id: string }>({ item, tag, itemProps, transition, redu
       dragControls={controls}
       onDragEnd={onDragEnd}
       transition={transition}
-      whileDrag={reduce ? { boxShadow: '0 6px 18px rgba(10, 10, 10,0.18)' } : { scale: 1.02, boxShadow: '0 10px 28px rgba(10, 10, 10,0.22)' }}
+      // Pegar: sobe, inclina e ganha sombra em 180 ms (sem escala/inclinação com "reduzir movimento")
+      whileDrag={
+        reduce
+          ? { boxShadow: LIFT_SHADOW, zIndex: 2, transition: INSTANT }
+          : { scale: 1.02, rotate: 0.6, boxShadow: LIFT_SHADOW, zIndex: 2, transition: { duration: 0.18, ease: EASE } }
+      }
+      data-reorder-item=""
       {...(itemProps as object)}
       style={{ position: 'relative', ...(itemProps?.style || {}) }}
     >
@@ -154,7 +166,7 @@ export function ReorderList<T extends { id: string }>({ items, onCommit, as = 'u
           item={item}
           tag={itemAs}
           itemProps={itemProps?.(item)}
-          transition={reduce ? INSTANT : SPRING}
+          transition={reduce ? INSTANT : MOTION}
           reduce={reduce}
           onDragEnd={commit}
           render={renderItem}
