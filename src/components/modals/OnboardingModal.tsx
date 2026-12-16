@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   Stethoscope,
@@ -24,13 +24,24 @@ interface OnboardingModalProps {
 }
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClose }) => {
-  const { triggerConfetti, openMethodGuide } = useApp();
+  const { triggerConfetti, openMethodGuide, currentTab } = useApp();
   const [currentStep, setCurrentStep] = useState(0);
 
   // Ao reabrir, o guia sempre começa do 1º passo
+  const tabAtOpenRef = useRef(currentTab);
   useEffect(() => {
-    if (isOpen) setCurrentStep(0);
+    if (isOpen) {
+      setCurrentStep(0);
+      tabAtOpenRef.current = currentTab;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
+
+  // Trocou de aba pela barra lateral com o guia aberto: fecha (o texto não combinaria com a tela atrás)
+  useEffect(() => {
+    if (isOpen && currentTab !== tabAtOpenRef.current) onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTab]);
 
   if (!isOpen) return null;
 
