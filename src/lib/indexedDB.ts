@@ -123,7 +123,8 @@ export async function clearIDBForUser(userId: string): Promise<void> {
         const cursor = (event.target as IDBRequest<IDBCursor>).result;
         if (cursor) {
           const keyStr = String(cursor.key);
-          if (keyStr.includes(cleanId) || keyStr.includes('default')) {
+          // Chaves no formato nome_<usuário>: compara o final exato (excluir a@b.com não apaga aa@b.com)
+          if (keyStr === cleanId || keyStr.endsWith(`_${cleanId}`) || keyStr.endsWith('_default')) {
             store.delete(cursor.key);
           }
           cursor.continue();

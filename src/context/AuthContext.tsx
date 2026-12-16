@@ -471,18 +471,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isDeletingRef.current = true;
 
     try {
-      // 1. Cloud data (RLS only lets the user delete their own row); max 5s so offline doesn't freeze
+      // 1. Nuvem: exclui a conta de verdade (login + dados, supabase/delete_account.sql).
+      // Se a função ainda não existir no banco, apaga só os dados de estudo (RLS: só a própria linha).
+      // Máximo de 5 s para não travar sem internet.
       if (supabase && cloudUserId && targetId === activeUserId) {
-        await Promise.race([
-          supabase
-            .from(APP_STATE_TABLE)
-            .delete()
-            .eq('user_id', cloudUserId)
-            .then(({ error }) => {
-              if (error) console.warn('Erro ao excluir dados na nuvem:', error.message);
-            }),
-          new Promise((resolve) => setTimeout(resolve, 5000)),
-        ]);
+        const client = supabase;
+        const deleteInCloud = async () => {
+          const { error } = await client.rpc('delete_my_account');
+          if (!error) return;
+          if (error.code === 'PGRST202' || /delete_my_account/i.test(error.message)) {
+            const { error: rowError } = await client.from(APP_STATE_TABLE).delete().eq('user_id', cloudUserId);
+            if (rowError) console.warn('Erro ao excluir dados na nuvem:', rowError.message);
+            return;
+          }
+          console.warn('Erro ao excluir a conta na nuvem:', error.message);
+        };
+        await Promise.race([deleteInCloud(), new Promise((resolve) => setTimeout(resolve, 5000))]);
         try {
           await supabase.auth.signOut();
         } catch {}
@@ -493,13 +497,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAccounts(updated);
       saveAccountsLocal(updated);
 
-      const suffixes = [
-        'user_profile', 'semesters', 'subjects', 'topics', 'exams',
-        'schedule', 'achievements', 'med_revisions', 'study_sessions',
-        'pomodoro_settings', 'tutor_messages', 'current_tab',
-      ];
-      suffixes.forEach((suffix) => localStorage.removeItem(`medacademic_usr_${targetId}_${suffix}_v3`));
-      localStorage.removeItem(`medacademic_tour_seen_${targetId}`);
+      // Todas as chaves desta conta neste aparelho (dados, preferências, guias vistos, cópias)
+      const ownKeys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith('medacademic')) continue;
+        if (k.startsWith(`medacademic_usr_${targetId}_`) || k.endsWith(`_${targetId}`) || k.includes(`_${targetId}_`)) ownKeys.push(k);
+      }
+      ownKeys.forEach((k) => localStorage.removeItem(k));
       clearIDBForUser(targetId);
 
       if (targetId === activeUserId) {
