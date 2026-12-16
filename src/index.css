@@ -701,6 +701,11 @@ html {
 /* Cartões mais leves: borda quase invisível, sem caixa dentro de caixa pesada */
 html:not(.dark) main .border-slate-200, html:not(.dark) main .border-slate-100 { border-color: var(--border) !important; }
 .dark main .border-slate-800, .dark main .border-slate-700 { border-color: var(--border) !important; }
+/* Visual novo (A + C): cartões com borda mais suave e sem sombra (campos de formulário não mudam) */
+main :is(.rounded-2xl, .rounded-3xl).border:not(input, textarea, select, button) {
+  border-color: color-mix(in srgb, var(--border) 60%, transparent) !important;
+  box-shadow: none !important;
+}
 main .rounded-3xl.border { box-shadow: none; transition: border-color 0.2s ease; }
 main .rounded-3xl.border:hover { border-color: var(--field-border) !important; }
 

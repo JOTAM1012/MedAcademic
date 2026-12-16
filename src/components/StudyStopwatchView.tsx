@@ -423,7 +423,7 @@ export const StudyStopwatchView: React.FC = () => {
             id="open-study-cycle-btn"
             type="button"
             onClick={() => setIsStudyCycleModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-amber-500/60 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/10 font-black text-xs transition-all cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
             <span>{cycle ? 'Ciclo em andamento' : 'Ciclos de estudo'}</span>
@@ -814,7 +814,7 @@ export const StudyStopwatchView: React.FC = () => {
                 ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-500/20'
                 : isBreak
                   ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/20'
-                  : 'bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 shadow-sky-600/20'
+                  : 'btn-cta shadow-amber-500/20'
             }`}
           >
             <IconSwap swapped={timer.isRunning} from={isBreak ? <Coffee className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current ml-0.5" />} to={<Pause className="h-5 w-5" />} />

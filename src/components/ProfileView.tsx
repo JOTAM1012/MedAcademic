@@ -328,7 +328,7 @@ export const ProfileView: React.FC = () => {
               setResetConfirmText('');
               setIsWipeModalOpen(true);
             }}
-            className="shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-xs transition-colors cursor-pointer"
+            className="shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-amber-500/60 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/10 text-xs font-black transition-colors cursor-pointer"
           >
             <RotateCcwIcon className="h-4 w-4" />
             <span>Zerar semestre</span>
