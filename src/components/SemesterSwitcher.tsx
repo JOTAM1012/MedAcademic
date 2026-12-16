@@ -1,7 +1,7 @@
 import React from 'react';
 import { GraduationCap, Check, Plus, Lock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { MEDICAL_CYCLES } from './ProfileCreationPage';
+import { MEDICAL_CYCLES } from '../data/medicalCycles';
 import { periodForDate, semesterBounds } from '../data/academicCalendar';
 import { ymd } from '../data/blockReview';
 import { Semester } from '../types';

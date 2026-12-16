@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Crown, Sparkles, Plus, Stethoscope, HelpCircle, Pencil } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import Segmented from './shared/Segmented';
@@ -9,7 +9,6 @@ import { InstallAppBanner } from './InstallAppGuide';
 import { SemesterStatusCard } from './SemesterStatusCard';
 import { DailyHabitsCard } from './plan/DailyHabitsCard';
 import { TodayPlanPanel } from './plan/TodayPlanPanel';
-import { ContestsSummaryCard } from './contests/ContestsSummaryCard';
 import type { DashboardPrefs, DashboardWidgetId } from '../types';
 import { MEDICAL_AREAS, OTHER_AREA } from '../data/areas';
 import { PERIOD_OPTIONS, areaOfSubject, type PeriodFilter } from '../data/dashboardMetrics';
@@ -25,6 +24,10 @@ import { StudyTimeWidget } from './dashboard/StudyTimeWidget';
 import { GradesAvgWidget } from './dashboard/GradesAvgWidget';
 import { WeekSummaryCard } from './dashboard/WeekSummaryCard';
 import { FirstStepsCard, useFirstStepsVisible } from './onboarding/FirstStepsCard';
+import { loadChunk } from '../lib/loadChunk';
+
+// Concursos usa gráficos (biblioteca pesada): só baixa para quem ativou concursos
+const ContestsSummaryCard = lazy(() => loadChunk(() => import('./contests/ContestsSummaryCard')).then((m) => ({ default: m.ContestsSummaryCard })));
 
 // Filtros do painel (período e grande área): conveniência deste aparelho
 const FILTER_KEY = 'medacademic_dashboard_filters';
@@ -140,7 +143,11 @@ export const DashboardView: React.FC = () => {
       case 'grades_avg':
         return <GradesAvgWidget period={period} periodLabel={periodLabel} area={area} />;
       case 'concursos':
-        return contestsActive ? <ContestsSummaryCard /> : null;
+        return contestsActive ? (
+          <Suspense fallback={null}>
+            <ContestsSummaryCard />
+          </Suspense>
+        ) : null;
       default:
         return null;
     }

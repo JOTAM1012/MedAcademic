@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { LogOut, Stethoscope, CloudOff, RefreshCw, X, ChevronDown, Trash2 } from 'lucide-react';
 import { AuthProvider, useAuth, isLocalOnly } from './context/AuthContext';
@@ -9,26 +9,16 @@ import { MobileTabBar } from './components/MobileTabBar';
 import { AccessProvider } from './context/AccessContext';
 import { AccessGate } from './components/AccessGate';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
-import { OwnerPanelView } from './components/OwnerPanelView';
 import { OwnerName } from './components/OwnerName';
 import { CARTOON_AVATARS } from './data/avatars';
 import { useAccess } from './context/AccessContext';
 import { StudyTimeModal } from './components/modals/StudyTimeModal';
 import { DashboardView } from './components/DashboardView';
-import { AcademicStructureView } from './components/AcademicStructureView';
-import { SpacedRepetitionView } from './components/SpacedRepetitionView';
-import { StudyStopwatchView } from './components/StudyStopwatchView';
-import { SemesterView } from './components/semester/SemesterView';
-import { CalendarView } from './components/CalendarView';
-import { ProfileView } from './components/ProfileView';
-import { CustomizeView } from './components/CustomizeView';
-import { ChecklistView } from './components/ChecklistView';
-import { ProfileCreationPage } from './components/ProfileCreationPage';
 import { GuidedTour } from './components/GuidedTour';
 import { MethodGuideModal } from './components/guide/MethodGuideModal';
-import { PersonalStudiesView } from './components/PersonalStudiesView';
 import { InstallAppModal } from './components/InstallAppGuide';
 import { OPEN_INSTALL_EVENT } from './lib/pwaInstall';
+import { loadChunk } from './lib/loadChunk';
 
 // Modals
 import { AddSubjectModal } from './components/modals/AddSubjectModal';
@@ -48,6 +38,42 @@ import { SetupWizard } from './components/onboarding/SetupWizard';
 import { usePendingRoutine } from './components/onboarding/routineSetup';
 import { PasswordRecoveryModal } from './components/auth/PasswordTools';
 
+
+// Telas carregadas só quando abertas: o painel abre primeiro e o resto vem depois,
+// em segundo plano (preloadViews), para a troca de aba continuar instantânea.
+const VIEW_LOADERS = {
+  AcademicStructureView: () => import('./components/AcademicStructureView'),
+  SpacedRepetitionView: () => import('./components/SpacedRepetitionView'),
+  StudyStopwatchView: () => import('./components/StudyStopwatchView'),
+  SemesterView: () => import('./components/semester/SemesterView'),
+  CalendarView: () => import('./components/CalendarView'),
+  ProfileView: () => import('./components/ProfileView'),
+  CustomizeView: () => import('./components/CustomizeView'),
+  ChecklistView: () => import('./components/ChecklistView'),
+  PersonalStudiesView: () => import('./components/PersonalStudiesView'),
+  OwnerPanelView: () => import('./components/OwnerPanelView'),
+};
+const AcademicStructureView = lazy(() => loadChunk(VIEW_LOADERS.AcademicStructureView).then((m) => ({ default: m.AcademicStructureView })));
+const SpacedRepetitionView = lazy(() => loadChunk(VIEW_LOADERS.SpacedRepetitionView).then((m) => ({ default: m.SpacedRepetitionView })));
+const StudyStopwatchView = lazy(() => loadChunk(VIEW_LOADERS.StudyStopwatchView).then((m) => ({ default: m.StudyStopwatchView })));
+const SemesterView = lazy(() => loadChunk(VIEW_LOADERS.SemesterView).then((m) => ({ default: m.SemesterView })));
+const CalendarView = lazy(() => loadChunk(VIEW_LOADERS.CalendarView).then((m) => ({ default: m.CalendarView })));
+const ProfileView = lazy(() => loadChunk(VIEW_LOADERS.ProfileView).then((m) => ({ default: m.ProfileView })));
+const CustomizeView = lazy(() => loadChunk(VIEW_LOADERS.CustomizeView).then((m) => ({ default: m.CustomizeView })));
+const ChecklistView = lazy(() => loadChunk(VIEW_LOADERS.ChecklistView).then((m) => ({ default: m.ChecklistView })));
+const PersonalStudiesView = lazy(() => loadChunk(VIEW_LOADERS.PersonalStudiesView).then((m) => ({ default: m.PersonalStudiesView })));
+const OwnerPanelView = lazy(() => loadChunk(VIEW_LOADERS.OwnerPanelView).then((m) => ({ default: m.OwnerPanelView })));
+// Cadastro e montagem do perfil: só quem está criando conta precisa
+const ProfileCreationPage = lazy(() => loadChunk(() => import('./components/ProfileCreationPage')).then((m) => ({ default: m.ProfileCreationPage })));
+// Painel do Dono fica de fora: só o Dono usa
+const preloadViews = () =>
+  Object.entries(VIEW_LOADERS).forEach(([name, load]) => name !== 'OwnerPanelView' && load().catch(() => undefined));
+const ViewFallback = () => (
+  <div className="flex items-center justify-center py-24" role="status" aria-live="polite">
+    <span className="h-6 w-6 rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-sky-600 animate-spin" aria-hidden />
+    <span className="sr-only">Carregando…</span>
+  </div>
+);
 
 const AppContent: React.FC = () => {
   const { activeUserId, activeUser, logout, isDeleting, isSigningUp } = useAuth();
@@ -79,6 +105,14 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     if (tourRequestAt) setIsTourOpen(true);
   }, [tourRequestAt]);
+
+  // Depois que o painel aparece, baixa as outras telas sem pressa (quando o navegador estiver livre)
+  useEffect(() => {
+    if (!isInitialLoadComplete) return;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(preloadViews, { timeout: 4000 });
+    else setTimeout(preloadViews, 2500);
+  }, [isInitialLoadComplete]);
 
   // Janela "Instalar app" (aberta por openInstallGuide() de qualquer tela)
   const [isInstallOpen, setIsInstallOpen] = useState(false);
@@ -265,7 +299,13 @@ const AppContent: React.FC = () => {
   // If user is not logged in / authenticated, show Login & Create Account as the mandatory entry screen
   if (!activeUserId) {
     // "Criar novo usuário": profile wizard first, e-mail & password on its last step
-    return isSigningUp ? <ProfileCreationPage signupMode /> : <AuthModal isPage={true} />;
+    return isSigningUp ? (
+      <Suspense fallback={<ViewFallback />}>
+        <ProfileCreationPage signupMode />
+      </Suspense>
+    ) : (
+      <AuthModal isPage={true} />
+    );
   }
 
   // Show loading indicator while fetching user profile and academic state from Firestore
@@ -316,7 +356,11 @@ const AppContent: React.FC = () => {
     subjects.length > 0;
 
   if (!isAccountSetupComplete || isEditingProfileSetup) {
-    return <ProfileCreationPage />;
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <ProfileCreationPage />
+      </Suspense>
+    );
   }
 
   const handleOpenAddTopic = (subjectId?: string) => {
@@ -416,7 +460,7 @@ const AppContent: React.FC = () => {
             >
               <AnnouncementBanner />
               <TabHelpBar tab={currentTab} />
-              {renderActiveView()}
+              <Suspense fallback={<ViewFallback />}>{renderActiveView()}</Suspense>
             </motion.div>
           </AnimatePresence>
           </div>
