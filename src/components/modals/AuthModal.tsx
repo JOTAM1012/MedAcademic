@@ -393,7 +393,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isPage = false }) => {
                   Criar Novo Perfil de Estudante
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Monte seu perfil em 4 passos (identidade, faculdade, metas) e, no final, defina o e-mail e a senha
+                  Monte seu perfil em 5 passos (identidade, faculdade, metas, rotina) e, no final, defina o e-mail e a senha
                   que você usará para entrar.
                 </p>
               </div>
