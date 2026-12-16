@@ -545,7 +545,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   userProfileRef.current = userProfile;
 
   // Cloud sync states
-  const [isInitialLoadComplete, setIsInitialLoadComplete] = useState<boolean>(false);
+  // Carga concluída vale só para a conta que foi carregada: na troca de conta, já no primeiro render
+  // fica falso, e os efeitos que gravam no aparelho não copiam dados da conta anterior para a nova.
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  const isInitialLoadComplete = !!activeUserId && loadedUserId === activeUserId;
+  const setIsInitialLoadComplete = (done: boolean) => setLoadedUserId(done ? activeUserId : null);
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('synced');
   const [lastCloudSync, setLastCloudSync] = useState<Date | null>(null);
   const isSyncInProgressRef = useRef<boolean>(false);
@@ -638,8 +642,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Rehydrate state on activeUserId change & subscribe to Firestore
   useEffect(() => {
-    if (!activeUserId) {
-      // Clear all states in memory on logout to avoid data leakage and reset flags
+    // Zera tudo o que está na memória. Vale para o logout e para a troca direta de conta
+    // (sem isso, dados da conta anterior sem cópia local na conta nova ficavam e eram salvos nela).
+    const resetAllState = () => {
       setSemesters(INITIAL_SEMESTERS);
       setSubjects([]);
       setTopics([]);
@@ -660,6 +665,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setMethodGuide({ open: false, step: 0 });
       setReviewFocus(null);
       setTimer((prev) => (prev.task ? { ...prev, task: undefined } : prev));
+    };
+
+    if (!activeUserId) {
+      resetAllState();
       setIsInitialLoadComplete(false);
       setCloudSyncStatus('synced');
       setLastCloudSync(null);
@@ -667,6 +676,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
 
+    resetAllState();
     setIsInitialLoadComplete(false);
     setCloudSyncStatus('syncing');
 
