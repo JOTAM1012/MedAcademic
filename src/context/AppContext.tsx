@@ -564,6 +564,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
   const [syncNonce, setSyncNonce] = useState(0); // bumped on reconnect to force a sync
+  // Mudança feita neste aparelho e ainda não enviada à nuvem. Fica gravada no aparelho para sobreviver
+  // ao fechar o app: ao abrir de novo, o aparelho envia a sua versão em vez de baixar a da nuvem por cima.
+  const dirtyRef = useRef(false);
+  // Mudança de estado que veio da nuvem: não conta como edição deste aparelho
+  const applyingCloudRef = useRef(false);
+  const setDirty = (value: boolean) => {
+    dirtyRef.current = value;
+    if (!activeUserId) return;
+    try {
+      if (value) localStorage.setItem(getUserKey('cloud_dirty', activeUserId), '1');
+      else localStorage.removeItem(getUserKey('cloud_dirty', activeUserId));
+    } catch {
+      // sem espaço: segue só em memória
+    }
+  };
+  // Antes de trocar a versão deste aparelho pela da nuvem, guarda uma cópia do que não foi enviado
+  // Conta as edições: o envio só limpa a marca de "não enviado" se nada mudou enquanto enviava
+  const editVersionRef = useRef(0);
+  const lastSyncNonceRef = useRef(0);
+  // Versão mais recente do estado (as funções chamadas fora do render leem por aqui)
+  const latestCloudStateRef = useRef<() => any>(() => ({}));
+  const backupUnsentLocal = (reason: string): boolean => {
+    if (!activeUserId || !dirtyRef.current) return false;
+    setIDBData(`unsent_backup_${activeUserId}`, { savedAt: new Date().toISOString(), reason, data: latestCloudStateRef.current() });
+    return true;
+  };
 
   const INITIAL_TUTOR_MESSAGES = [
     {
@@ -777,6 +803,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.warn('[IndexedDB Cache] ⚠️ Falha na leitura do cache IndexedDB:', err);
       } finally {
         if (isSubscribed) {
+          // O estado que acabou de vir do cache não é uma edição nova
+          applyingCloudRef.current = true;
           setIsInitialLoadComplete(true);
         }
       }
@@ -859,6 +887,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     applyCloudRef.current = applyCloudData;
     const lastSyncKey = getUserKey('cloud_synced_at', activeUserId);
     remoteUpdatedAtRef.current = localStorage.getItem(lastSyncKey);
+    dirtyRef.current = localStorage.getItem(getUserKey('cloud_dirty', activeUserId)) === '1';
 
     // First cloud save of a new account: built from what is cached on this device
     const buildBootstrapState = () => {
@@ -922,7 +951,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       if (data?.data && Object.keys(data.data).length > 0) {
         const known = remoteUpdatedAtRef.current;
-        applyCloudData(data.data, isNewerStamp(data.updated_at, known));
+        const cloudIsNewer = isNewerStamp(data.updated_at, known);
+        if (dirtyRef.current && known && !cloudIsNewer) {
+          // Ficou mudança deste aparelho sem enviar (app fechado antes do envio) e a nuvem não mudou
+          // desde então: a versão deste aparelho é a mais nova. Mantém e envia.
+          rememberCloudStamp(data.updated_at);
+          setSyncNonce((n) => n + 1);
+          return;
+        }
+        if (backupUnsentLocal('nuvem mais nova ao abrir')) notifyCloudReplacedLocal();
+        applyingCloudRef.current = true;
+        applyCloudData(data.data, cloudIsNewer);
+        setDirty(false);
         rememberCloudStamp(data.updated_at);
         setCloudSyncStatus('synced');
         setLastCloudSync(new Date());
@@ -1193,6 +1233,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updatedAt: new Date().toISOString(),
   });
 
+  latestCloudStateRef.current = buildCloudState;
+
+  const notifyCloudReplacedLocal = () =>
+    showNotification(
+      'Havia uma versão mais nova em outro aparelho e ela foi carregada. O que você tinha feito aqui ficou guardado numa cópia de segurança.',
+      'warning'
+    );
+
   // Se a nuvem estiver mais nova do que a versão que este aparelho conhece, baixa e aplica por cima.
   // Devolve true quando baixou (aí o envio deste aparelho é pulado para não apagar a mudança de fora).
   const pullIfCloudNewer = async (): Promise<boolean> => {
@@ -1201,41 +1249,66 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (metaError || !meta?.updated_at || !isNewerStamp(meta.updated_at, remoteUpdatedAtRef.current)) return false;
     const { data, error } = await supabase.from(APP_STATE_TABLE).select('data, updated_at').eq('user_id', cloudUserId).maybeSingle();
     if (error || !data?.data || Object.keys(data.data).length === 0) return false;
+    // Havia mudança daqui ainda não enviada: guarda uma cópia antes de trocar pela versão da nuvem
+    if (backupUnsentLocal('nuvem mais nova ao sincronizar')) notifyCloudReplacedLocal();
+    applyingCloudRef.current = true;
     applyCloudRef.current?.(data.data, true);
+    setDirty(false);
     rememberCloudStamp(data.updated_at);
     return true;
   };
 
-  // Upserts the state; returns true on success. Status handling is left to the callers.
-  const pushStateToCloud = async (): Promise<boolean> => {
-    if (!supabase || !cloudUserId) return false;
-    isSyncInProgressRef.current = true;
-    try {
-      // Mudança feita em outro lugar (outro aparelho ou direto na nuvem): baixa em vez de sobrescrever
-      if (await pullIfCloudNewer()) return true;
-      const stamp = new Date().toISOString();
-      const { error } = await supabase
-        .from(APP_STATE_TABLE)
-        .upsert({ user_id: cloudUserId, data: buildCloudState(), updated_at: stamp });
-      if (error) {
-        console.warn('[Supabase] Falha ao sincronizar:', error.message);
+  // Envia o estado; devolve true se deu certo. Os envios entram numa fila, um de cada vez.
+  const pushChainRef = useRef<Promise<unknown>>(Promise.resolve());
+  const pushStateToCloud = (): Promise<boolean> => {
+    const run = async (): Promise<boolean> => {
+      if (!supabase || !cloudUserId) return false;
+      isSyncInProgressRef.current = true;
+      const versionAtStart = editVersionRef.current;
+      try {
+        // Mudança feita em outro lugar (outro aparelho ou direto na nuvem): baixa em vez de sobrescrever
+        if (await pullIfCloudNewer()) return true;
+        const stamp = new Date().toISOString();
+        const { error } = await supabase
+          .from(APP_STATE_TABLE)
+          .upsert({ user_id: cloudUserId, data: latestCloudStateRef.current(), updated_at: stamp });
+        if (error) {
+          console.warn('[Supabase] Falha ao sincronizar:', error.message);
+          return false;
+        }
+        rememberCloudStamp(stamp);
+        if (editVersionRef.current === versionAtStart) setDirty(false);
+        return true;
+      } catch (err) {
+        console.warn('[Supabase] Falha ao sincronizar:', err);
         return false;
-      }
-      rememberCloudStamp(stamp);
-      return true;
-    } catch (err) {
-      console.warn('[Supabase] Falha ao sincronizar:', err);
-      return false;
-    } finally {
-      setTimeout(() => {
+      } finally {
         isSyncInProgressRef.current = false;
-      }, 300);
-    }
+      }
+    };
+    const next = pushChainRef.current.then(run, run);
+    pushChainRef.current = next.catch(() => undefined);
+    return next;
   };
+  // Para os eventos de fechar/voltar ao app, que precisam da versão mais nova destas funções
+  const pushRef = useRef(pushStateToCloud);
+  pushRef.current = pushStateToCloud;
+  const pullRef = useRef(pullIfCloudNewer);
+  pullRef.current = pullIfCloudNewer;
 
   // Debounced Sync to Supabase on State Mutation
   useEffect(() => {
     if (!activeUserId || !cloudUserId || !isInitialLoadComplete) return;
+
+    // Marca "não enviado" quando a mudança é deste aparelho (não quando veio da nuvem ou do cache,
+    // nem quando só pediram um novo envio)
+    const onlyNonce = lastSyncNonceRef.current !== syncNonce;
+    lastSyncNonceRef.current = syncNonce;
+    if (applyingCloudRef.current) applyingCloudRef.current = false;
+    else if (!onlyNonce) {
+      editVersionRef.current += 1;
+      setDirty(true);
+    }
 
     const timer = setTimeout(async () => {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -1275,10 +1348,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     studyMethod,
   ]);
 
-  // Ao voltar para o site (aba, app instalado ou janela em foco), confere se a nuvem tem algo mais novo
+  // Ao sair do site (trocar de aba, minimizar ou fechar o app): envia na hora o que ainda não foi enviado.
+  // Ao voltar: se há algo não enviado, envia; se não, confere se a nuvem tem algo mais novo.
   useEffect(() => {
     if (!activeUserId || !cloudUserId || !isInitialLoadComplete) return;
     let lastCheck = 0;
+    const online = () => typeof navigator === 'undefined' || navigator.onLine;
+    const flush = () => {
+      if (!dirtyRef.current || !online()) return;
+      pushRef.current().then((ok) => {
+        if (ok) {
+          setCloudSyncStatus('synced');
+          setLastCloudSync(new Date());
+        }
+      });
+    };
     const check = async () => {
       if (document.visibilityState !== 'visible') return;
       if (isSyncInProgressRef.current) return;
@@ -1286,7 +1370,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (now - lastCheck < 10000) return;
       lastCheck = now;
       try {
-        if (await pullIfCloudNewer()) {
+        if (dirtyRef.current) {
+          flush();
+          return;
+        }
+        if (await pullRef.current()) {
           setCloudSyncStatus('synced');
           setLastCloudSync(new Date());
         }
@@ -1294,10 +1382,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.warn('[Supabase] Falha ao conferir a nuvem:', err);
       }
     };
-    document.addEventListener('visibilitychange', check);
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+      else check();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flush);
     window.addEventListener('focus', check);
     return () => {
-      document.removeEventListener('visibilitychange', check);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flush);
       window.removeEventListener('focus', check);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
