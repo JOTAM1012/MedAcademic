@@ -569,6 +569,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const dirtyRef = useRef(false);
   // Mudança de estado que veio da nuvem: não conta como edição deste aparelho
   const applyingCloudRef = useRef(false);
+  // A nuvem já foi lida desde que esta conta abriu. Antes disso nada é enviado: num aparelho novo,
+  // enviar antes de ler apagaria na nuvem os dados de verdade com um estado vazio.
+  const cloudCheckedRef = useRef(false);
+  const retryCloudLoadRef = useRef<() => void>(() => {});
   const setDirty = (value: boolean) => {
     dirtyRef.current = value;
     if (!activeUserId) return;
@@ -888,6 +892,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const lastSyncKey = getUserKey('cloud_synced_at', activeUserId);
     remoteUpdatedAtRef.current = localStorage.getItem(lastSyncKey);
     dirtyRef.current = localStorage.getItem(getUserKey('cloud_dirty', activeUserId)) === '1';
+    cloudCheckedRef.current = false;
 
     // First cloud save of a new account: built from what is cached on this device
     const buildBootstrapState = () => {
@@ -933,7 +938,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     // Fetches this user's row; creates it on the first sign-in
+    let cloudLoadRunning = false;
     const loadFromCloud = async () => {
+      if (cloudLoadRunning || cloudCheckedRef.current) return;
+      cloudLoadRunning = true;
+      try {
+        await loadFromCloudOnce();
+      } catch (err) {
+        console.warn('[Supabase] Falha ao carregar dados da nuvem:', err);
+        if (isSubscribed) setCloudSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+      } finally {
+        cloudLoadRunning = false;
+      }
+    };
+    retryCloudLoadRef.current = () => {
+      if (isSubscribed) loadFromCloud();
+    };
+    const loadFromCloudOnce = async () => {
       if (!supabase || !cloudUserId || !isSubscribed) {
         if (isSubscribed) setCloudSyncStatus('offline');
         return;
@@ -956,6 +977,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           // Ficou mudança deste aparelho sem enviar (app fechado antes do envio) e a nuvem não mudou
           // desde então: a versão deste aparelho é a mais nova. Mantém e envia.
           rememberCloudStamp(data.updated_at);
+          cloudCheckedRef.current = true;
           setSyncNonce((n) => n + 1);
           return;
         }
@@ -964,6 +986,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         applyCloudData(data.data, cloudIsNewer);
         setDirty(false);
         rememberCloudStamp(data.updated_at);
+        cloudCheckedRef.current = true;
         setCloudSyncStatus('synced');
         setLastCloudSync(new Date());
         return;
@@ -972,7 +995,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const { error: upsertError } = await supabase
         .from(APP_STATE_TABLE)
         .upsert({ user_id: cloudUserId, data: buildBootstrapState(), updated_at: bootStamp });
-      if (!upsertError) rememberCloudStamp(bootStamp);
+      if (!upsertError) {
+        rememberCloudStamp(bootStamp);
+        cloudCheckedRef.current = true;
+        // Edições feitas enquanto a primeira gravação acontecia: envia em seguida
+        if (dirtyRef.current) setSyncNonce((n) => n + 1);
+      }
       if (!isSubscribed) return;
       if (upsertError) {
         console.warn('[Supabase] Falha no primeiro salvamento na nuvem:', upsertError.message);
@@ -989,7 +1017,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Online & Offline Network State Handlers (reconnecting triggers a sync)
     const handleOnline = () => {
       setCloudSyncStatus('syncing');
-      setSyncNonce((n) => n + 1);
+      if (!cloudCheckedRef.current) loadFromCloud();
+      else setSyncNonce((n) => n + 1);
     };
 
     const handleOffline = () => {
@@ -1244,7 +1273,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Se a nuvem estiver mais nova do que a versão que este aparelho conhece, baixa e aplica por cima.
   // Devolve true quando baixou (aí o envio deste aparelho é pulado para não apagar a mudança de fora).
   const pullIfCloudNewer = async (): Promise<boolean> => {
-    if (!supabase || !cloudUserId || !remoteUpdatedAtRef.current) return false;
+    if (!supabase || !cloudUserId || !remoteUpdatedAtRef.current || !cloudCheckedRef.current) return false;
     const { data: meta, error: metaError } = await supabase.from(APP_STATE_TABLE).select('updated_at').eq('user_id', cloudUserId).maybeSingle();
     if (metaError || !meta?.updated_at || !isNewerStamp(meta.updated_at, remoteUpdatedAtRef.current)) return false;
     const { data, error } = await supabase.from(APP_STATE_TABLE).select('data, updated_at').eq('user_id', cloudUserId).maybeSingle();
@@ -1263,6 +1292,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const pushStateToCloud = (): Promise<boolean> => {
     const run = async (): Promise<boolean> => {
       if (!supabase || !cloudUserId) return false;
+      // Ainda não leu a nuvem nesta abertura: tenta ler primeiro e não envia nada por enquanto
+      if (!cloudCheckedRef.current) {
+        retryCloudLoadRef.current();
+        return false;
+      }
       isSyncInProgressRef.current = true;
       const versionAtStart = editVersionRef.current;
       try {
@@ -1316,6 +1350,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
       setCloudSyncStatus('syncing');
+      if (!cloudCheckedRef.current) {
+        // Primeiro lê a nuvem; o envio vem depois, se ainda houver algo pendente
+        retryCloudLoadRef.current();
+        return;
+      }
       const ok = await pushStateToCloud();
       if (ok) {
         setCloudSyncStatus('synced');
