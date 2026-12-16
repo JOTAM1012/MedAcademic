@@ -1,12 +1,26 @@
 // Proteções para o app nunca ficar com a tela escura/travada por causa do armazenamento do navegador.
 
-const isQuotaError = (err: unknown) =>
+export const isQuotaError = (err: unknown) =>
   err instanceof DOMException &&
   (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
 
+/** Avisa a tela (AppContext) que o armazenamento do aparelho encheu. No máximo 1 aviso a cada 10 min. */
+export const STORAGE_FULL_EVENT = 'medacademic:storage-full';
+let lastFullNotice = 0;
+export function notifyStorageFull() {
+  const now = Date.now();
+  if (now - lastFullNotice < 10 * 60 * 1000) return;
+  lastFullNotice = now;
+  try {
+    window.dispatchEvent(new Event(STORAGE_FULL_EVENT));
+  } catch {
+    /* sem Event */
+  }
+}
+
 /**
- * Se o armazenamento local (≈5 MB no iPhone) encher, a gravação falha em silêncio em vez de
- * derrubar o app. Os dados continuam no IndexedDB e na nuvem.
+ * Se o armazenamento local (≈5 MB no iPhone) encher, a gravação falha sem derrubar o app e a
+ * tela mostra um aviso. Os dados continuam no IndexedDB e na nuvem.
  */
 export function installSafeLocalStorage() {
   try {
@@ -19,6 +33,7 @@ export function installSafeLocalStorage() {
       } catch (err) {
         if (isQuotaError(err)) {
           console.warn(`[MedAcademic] Armazenamento local cheio ao salvar "${key}" (${value.length} caracteres).`);
+          notifyStorageFull();
           return;
         }
         throw err;

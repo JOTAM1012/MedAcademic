@@ -1,3 +1,4 @@
+import { isQuotaError, notifyStorageFull } from './storageSafety';
 /**
  * Layer de Persistência Local Ultra-Rápida usando IndexedDB
  * Garante o carregamento instantâneo de dados pesados (Histórico de Revisões Espaçadas,
@@ -74,22 +75,32 @@ export async function getIDBData<T>(key: string): Promise<T | null> {
   }
 }
 
+// Nunca rejeita: quem chama não espera a gravação. Espaço cheio vira aviso na tela.
 export async function setIDBData(key: string, value: any): Promise<void> {
+  const onFail = (err: unknown) => {
+    console.warn(`[IndexedDB] Falha ao salvar chave "${key}":`, err);
+    if (isQuotaError(err)) notifyStorageFull();
+  };
   try {
     const db = await initIDB();
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       const req = store.put(value, key);
 
       req.onsuccess = () => resolve();
       req.onerror = () => {
-        console.warn(`[IndexedDB] Falha ao salvar chave "${key}":`, req.error);
-        reject(req.error);
+        onFail(req.error);
+        resolve();
+      };
+      // Espaço cheio costuma chegar como transação abortada
+      tx.onabort = () => {
+        onFail(tx.error);
+        resolve();
       };
     });
   } catch (err) {
-    console.warn(`[IndexedDB] Erro ao persistir chave "${key}":`, err);
+    onFail(err);
   }
 }
 

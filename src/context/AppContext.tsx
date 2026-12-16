@@ -96,8 +96,9 @@ import {
   INITIAL_USER_PROFILE,
 } from '../mockData';
 
-import { useAuth } from './AuthContext';
+import { useAuth, isLocalOnly } from './AuthContext';
 import { getIDBData, setIDBData } from '../lib/indexedDB';
+import { STORAGE_FULL_EVENT } from '../lib/storageSafety';
 import { REVIEWS_TO_MASTER, getReviewsDone } from '../data/topicStatus';
 import { supabase, APP_STATE_TABLE } from '../lib/supabase';
 import { inPeriod, nextPeriod, nextSemesterName, periodByCode, periodForDate } from '../data/academicCalendar';
@@ -800,6 +801,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           getIDBData<ChatMessage[]>(`tutor_messages_${uid}`),
           getIDBData<StudyMethodState>(`study_method_${uid}`),
         ]);
+        // Checklist, temas e questões: antes ficavam só no localStorage (que pode encher)
+        const [idbChecklist, idbChecklistBlocks, idbTopicBlocks, idbQuestionLogs] = await Promise.all([
+          getIDBData<ChecklistItem[]>(`checklist_${uid}`),
+          getIDBData<ChecklistBlock[]>(`checklist_blocks_${uid}`),
+          getIDBData<TopicBlock[]>(`topic_blocks_${uid}`),
+          getIDBData<QuestionLog[]>(`question_logs_${uid}`),
+        ]);
+        if (Array.isArray(idbChecklist)) setChecklist(idbChecklist);
+        if (Array.isArray(idbChecklistBlocks)) setChecklistBlocks(idbChecklistBlocks);
+        if (Array.isArray(idbTopicBlocks)) setTopicBlocks(idbTopicBlocks);
+        if (Array.isArray(idbQuestionLogs)) setQuestionLogs(idbQuestionLogs);
         if (idbMethod && typeof idbMethod === 'object') setStudyMethod(normalizeStudyMethod(idbMethod));
         if (idbMed && Array.isArray(idbMed) && idbMed.length > 0) setMedRevisions(idbMed);
         if (idbSess && Array.isArray(idbSess) && idbSess.length > 0) setStudySessions(idbSess);
@@ -1137,24 +1149,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (activeUserId && isInitialLoadComplete) {
       localStorage.setItem(getUserKey('checklist', activeUserId), JSON.stringify(checklist));
+      setIDBData(`checklist_${activeUserId}`, checklist);
     }
   }, [checklist, activeUserId, isInitialLoadComplete]);
 
   useEffect(() => {
     if (activeUserId && isInitialLoadComplete) {
       localStorage.setItem(getUserKey('checklist_blocks', activeUserId), JSON.stringify(checklistBlocks));
+      setIDBData(`checklist_blocks_${activeUserId}`, checklistBlocks);
     }
   }, [checklistBlocks, activeUserId, isInitialLoadComplete]);
 
   useEffect(() => {
     if (activeUserId && isInitialLoadComplete) {
       localStorage.setItem(getUserKey('topic_blocks', activeUserId), JSON.stringify(topicBlocks));
+      setIDBData(`topic_blocks_${activeUserId}`, topicBlocks);
     }
   }, [topicBlocks, activeUserId, isInitialLoadComplete]);
 
   useEffect(() => {
     if (activeUserId && isInitialLoadComplete) {
       localStorage.setItem(getUserKey('question_logs', activeUserId), JSON.stringify(questionLogs));
+      setIDBData(`question_logs_${activeUserId}`, questionLogs);
     }
   }, [questionLogs, activeUserId, isInitialLoadComplete]);
 
@@ -1780,6 +1796,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notificationTimerRef.current = null;
     }, opts?.durationMs ?? (withAction ? UNDO_WINDOW_MS : 4000));
   };
+
+  // Armazenamento do aparelho cheio: avisa em vez de falhar calado
+  const showNotificationRef = useRef(showNotification);
+  showNotificationRef.current = showNotification;
+  useEffect(() => {
+    const onFull = () =>
+      showNotificationRef.current(
+        isLocalOnly
+          ? 'O espaço deste aparelho está acabando. Libere espaço para continuar salvando seus estudos.'
+          : 'O espaço deste aparelho está acabando. Seus estudos seguem salvos na nuvem; libere espaço se puder.',
+        'warning',
+        { durationMs: 10000 }
+      );
+    window.addEventListener(STORAGE_FULL_EVENT, onFull);
+    return () => window.removeEventListener(STORAGE_FULL_EVENT, onFull);
+  }, []);
 
   const dismissNotification = () => {
     if (notificationTimerRef.current) clearTimeout(notificationTimerRef.current);
