@@ -1272,10 +1272,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Se a nuvem estiver mais nova do que a versão que este aparelho conhece, baixa e aplica por cima.
   // Devolve true quando baixou (aí o envio deste aparelho é pulado para não apagar a mudança de fora).
-  const pullIfCloudNewer = async (): Promise<boolean> => {
-    if (!supabase || !cloudUserId || !remoteUpdatedAtRef.current || !cloudCheckedRef.current) return false;
-    const { data: meta, error: metaError } = await supabase.from(APP_STATE_TABLE).select('updated_at').eq('user_id', cloudUserId).maybeSingle();
-    if (metaError || !meta?.updated_at || !isNewerStamp(meta.updated_at, remoteUpdatedAtRef.current)) return false;
+  // force = o servidor recusou o envio porque a nuvem mudou: baixa sem conferir a hora antes
+  const pullIfCloudNewer = async (force = false): Promise<boolean> => {
+    if (!supabase || !cloudUserId || !cloudCheckedRef.current) return false;
+    if (!force) {
+      if (!remoteUpdatedAtRef.current) return false;
+      const { data: meta, error: metaError } = await supabase.from(APP_STATE_TABLE).select('updated_at').eq('user_id', cloudUserId).maybeSingle();
+      if (metaError || !meta?.updated_at || !isNewerStamp(meta.updated_at, remoteUpdatedAtRef.current)) return false;
+    }
     const { data, error } = await supabase.from(APP_STATE_TABLE).select('data, updated_at').eq('user_id', cloudUserId).maybeSingle();
     if (error || !data?.data || Object.keys(data.data).length === 0) return false;
     // Havia mudança daqui ainda não enviada: guarda uma cópia antes de trocar pela versão da nuvem
@@ -1289,6 +1293,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Envia o estado; devolve true se deu certo. Os envios entram numa fila, um de cada vez.
   const pushChainRef = useRef<Promise<unknown>>(Promise.resolve());
+  // Salvamento com conferência de versão (supabase/save_state.sql). Se a função não existir no banco, usa o upsert.
+  const saveRpcAvailableRef = useRef(true);
   const pushStateToCloud = (): Promise<boolean> => {
     const run = async (): Promise<boolean> => {
       if (!supabase || !cloudUserId) return false;
@@ -1302,13 +1308,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         // Mudança feita em outro lugar (outro aparelho ou direto na nuvem): baixa em vez de sobrescrever
         if (await pullIfCloudNewer()) return true;
-        const stamp = new Date().toISOString();
-        const { error } = await supabase
-          .from(APP_STATE_TABLE)
-          .upsert({ user_id: cloudUserId, data: latestCloudStateRef.current(), updated_at: stamp });
-        if (error) {
-          console.warn('[Supabase] Falha ao sincronizar:', error.message);
-          return false;
+        const state = latestCloudStateRef.current();
+        let stamp: string | null = null;
+        if (saveRpcAvailableRef.current) {
+          // Grava só se a nuvem ainda estiver na versão que este aparelho conhece (conferido no servidor)
+          const { data: res, error } = await supabase.rpc('save_app_state', {
+            p_data: state,
+            p_expected: remoteUpdatedAtRef.current,
+          });
+          if (error && (error.code === 'PGRST202' || /save_app_state/i.test(error.message))) {
+            // Função ainda não criada no banco: usa o salvamento antigo
+            saveRpcAvailableRef.current = false;
+          } else if (error) {
+            console.warn('[Supabase] Falha ao sincronizar:', error.message);
+            return false;
+          } else if (res && res.ok === false) {
+            // Outro aparelho salvou no meio: baixa a versão dele (com cópia do que é daqui)
+            return await pullIfCloudNewer(true);
+          } else if (res?.updated_at) {
+            stamp = String(res.updated_at);
+          }
+        }
+        if (!stamp) {
+          const clientStamp = new Date().toISOString();
+          const { error } = await supabase
+            .from(APP_STATE_TABLE)
+            .upsert({ user_id: cloudUserId, data: state, updated_at: clientStamp });
+          if (error) {
+            console.warn('[Supabase] Falha ao sincronizar:', error.message);
+            return false;
+          }
+          stamp = clientStamp;
         }
         rememberCloudStamp(stamp);
         if (editVersionRef.current === versionAtStart) setDirty(false);
