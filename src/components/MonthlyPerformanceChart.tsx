@@ -22,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { ymd } from '../data/blockReview';
 
 export const MonthlyPerformanceChart: React.FC = () => {
   const { studySessions, topics, userProfile, isDarkMode } = useApp();
@@ -38,12 +39,12 @@ export const MonthlyPerformanceChart: React.FC = () => {
       for (let i = 29; i >= 0; i--) {
         const d = new Date(now);
         d.setDate(now.getDate() - i);
-        const dateStr = d.toISOString().split('T')[0];
+        const dateStr = ymd(d);
         const dayFormatted = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}`;
 
         // Sessions on this date
         const daySessions = studySessions.filter((s) => {
-          const sDate = new Date(s.timestamp).toISOString().split('T')[0];
+          const sDate = ymd(new Date(s.timestamp));
           return sDate === dateStr;
         });
 

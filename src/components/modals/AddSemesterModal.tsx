@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Plus, Calendar, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { ymd } from '../../data/blockReview';
 
 interface AddSemesterModalProps {
   isOpen: boolean;
@@ -25,8 +26,8 @@ export const AddSemesterModal: React.FC<AddSemesterModalProps> = ({ isOpen, onCl
     addSemester({
       name: name.trim(),
       code: code.trim() || 'MED',
-      startDate: startDate || new Date().toISOString().split('T')[0],
-      endDate: endDate || new Date(Date.now() + 180 * 24 * 3600 * 1000).toISOString().split('T')[0],
+      startDate: startDate || ymd(new Date()),
+      endDate: endDate || ymd(new Date(Date.now() + 180 * 24 * 3600 * 1000)),
       isCurrent,
     });
 

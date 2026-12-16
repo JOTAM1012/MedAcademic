@@ -25,6 +25,7 @@ import { PreferredStudyMethod, TopicDifficulty, TopicPriority } from '../../type
 import { AreaPicker } from '../AreaPicker';
 import { MEDICAL_AREAS, OTHER_AREA, getMedicalArea, getSpecialty, isClinicaMedica } from '../../data/areas';
 import { SpecialtyPicker } from '../SpecialtyPicker';
+import { ymd } from '../../data/blockReview';
 
 interface AddStudyTopicModalProps {
   isOpen: boolean;
@@ -67,7 +68,7 @@ export const AddStudyTopicModal: React.FC<AddStudyTopicModalProps> = ({
   const [scheduleFirstContact, setScheduleFirstContact] = useState(true);
   const [contactDate, setContactDate] = useState(() => {
     const today = new Date();
-    return today.toISOString().split('T')[0];
+    return ymd(today);
   });
   const [studyTime, setStudyTime] = useState('08:00');
   const [notificationsActive, setNotificationsActive] = useState(true);
@@ -86,7 +87,7 @@ export const AddStudyTopicModal: React.FC<AddStudyTopicModalProps> = ({
   const setQuickDate = (offsetDays: number) => {
     const d = new Date();
     d.setDate(d.getDate() + offsetDays);
-    setContactDate(d.toISOString().split('T')[0]);
+    setContactDate(ymd(d));
   };
 
   const formatDateDisplay = (dateString: string) => {

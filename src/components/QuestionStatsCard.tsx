@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ClipboardCheck, Plus } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { QuestionLogModal } from './modals/QuestionLogModal';
+import { ymd } from '../data/blockReview';
 
 // Questões do semestre atual (registradas na aba Revisões), com aproveitamento e destaques por bloco
 export const QuestionStatsCard: React.FC = () => {
@@ -16,7 +17,7 @@ export const QuestionStatsCard: React.FC = () => {
   const correct = logs.reduce((a, q) => a + q.correct, 0);
   const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
 
-  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  const weekAgo = ymd(new Date(Date.now() - 7 * 86400000));
   const week = logs.filter((q) => q.date >= weekAgo).reduce((a, q) => a + q.total, 0);
 
   // Blocos com mais questões (para mostrar onde está o volume e o aproveitamento)

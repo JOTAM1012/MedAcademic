@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { TrendingUp, Clock, CheckCircle2, Target, Award, Calendar } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { ymd } from '../data/blockReview';
 
 export const WeeklyStatsCard: React.FC = () => {
   const { studySessions, topics, userProfile, isDarkMode } = useApp();
@@ -32,11 +33,11 @@ export const WeeklyStatsCard: React.FC = () => {
     return dayNames.map((dayLabel, index) => {
       const dayDate = new Date(monday);
       dayDate.setDate(monday.getDate() + index);
-      const dateStr = dayDate.toISOString().split('T')[0];
+      const dateStr = ymd(dayDate);
 
       // Total study hours for this day
       const daySessions = studySessions.filter((s) => {
-        const sDate = new Date(s.timestamp).toISOString().split('T')[0];
+        const sDate = ymd(new Date(s.timestamp));
         return sDate === dateStr;
       });
       const minutes = daySessions.reduce((acc, s) => acc + s.durationMinutes, 0);

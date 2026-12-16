@@ -2239,7 +2239,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addDays = (days: number) => {
     const d = new Date();
     d.setDate(d.getDate() + days);
-    return d.toISOString().split('T')[0];
+    return ymd(d);
   };
 
   // Recalcula o bloco depois que os tópicos mudam: todos vistos → entra nas revisões (1ª amanhã);
@@ -2652,7 +2652,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const level = difficulty === 'dominado' ? 'facil' : difficulty;
     const done = Math.min(REVIEWS_TO_MASTER, getReviewsDone(t) + 1);
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = ymd(new Date());
 
     if (done >= REVIEWS_TO_MASTER) {
       setTopics((prev) =>
@@ -3049,8 +3049,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: 'sem-1',
       name: '1º Semestre',
       code: 'SEM1',
-      startDate: new Date().toISOString().split('T')[0],
-      endDate: new Date(Date.now() + 180 * 86400000).toISOString().split('T')[0],
+      startDate: ymd(new Date()),
+      endDate: ymd(new Date(Date.now() + 180 * 86400000)),
       isCurrent: true,
       targetHoursWeekly: 30,
       description: 'Semestre inicial.',
@@ -3092,7 +3092,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       level: 1,
       currentStreakDays: 0,
       bestStreakDays: 0,
-      lastStudyDate: new Date().toISOString().split('T')[0],
+      lastStudyDate: ymd(new Date()),
       darkMode: userProfile.darkMode,
       soundEnabled: true,
       onboardingCompleted: true,
