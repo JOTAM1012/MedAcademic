@@ -24,6 +24,7 @@ import { UpcomingExamsWidget } from './dashboard/UpcomingExamsWidget';
 import { StudyTimeWidget } from './dashboard/StudyTimeWidget';
 import { GradesAvgWidget } from './dashboard/GradesAvgWidget';
 import { WeekSummaryCard } from './dashboard/WeekSummaryCard';
+import { FirstStepsCard, useFirstStepsVisible } from './onboarding/FirstStepsCard';
 
 // Filtros do painel (período e grande área): conveniência deste aparelho
 const FILTER_KEY = 'medacademic_dashboard_filters';
@@ -52,6 +53,7 @@ export const DashboardView: React.FC = () => {
   } = useApp();
 
   const { isOwner: isOwnerAccount } = useAccess();
+  const firstStepsOn = useFirstStepsVisible();
   const isReturning = userProfile.onboardingCompleted;
   // Tratamento automático: escolha do perfil → avatar escolhido (médico/médica) → pergunta rápida
   const avatarGender = CARTOON_AVATARS.find((a) => a.url === userProfile.avatarUrl)?.gender;
@@ -183,12 +185,14 @@ export const DashboardView: React.FC = () => {
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 max-w-2xl">
                   {isReturning
                     ? GREETING_SUBTITLE
-                    : 'Seu painel começa limpo. Cadastre suas disciplinas ou veja o tutorial com tudo o que dá para fazer.'}
+                    : firstStepsOn
+                      ? 'Seu painel começa limpo. Siga os primeiros passos abaixo.'
+                      : 'Seu painel começa limpo. Cadastre suas disciplinas ou veja o tutorial com tudo o que dá para fazer.'}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!firstStepsOn && <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 id="dashboard-tutorial-btn"
                 onClick={() => setIsOnboardingOpen(true)}
@@ -204,7 +208,7 @@ export const DashboardView: React.FC = () => {
                 <Plus className="w-4 h-4" />
                 <span>Cadastrar disciplina</span>
               </button>
-            </div>
+            </div>}
           </div>
         </div>
       )}
@@ -250,6 +254,9 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Conta nova: cartão "Primeiros passos" (some quando termina ou o aluno esconde) */}
+      <FirstStepsCard />
 
       {/* ---------- Filtros + lápis ---------- */}
       <div id="dash-toolbar" className="flex flex-wrap items-center justify-between gap-2">

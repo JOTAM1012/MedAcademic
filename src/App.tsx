@@ -48,6 +48,7 @@ import { SetupWizard } from './components/onboarding/SetupWizard';
 import { usePendingRoutine } from './components/onboarding/routineSetup';
 import { PasswordRecoveryModal } from './components/auth/PasswordTools';
 
+
 const AppContent: React.FC = () => {
   const { activeUserId, activeUser, logout, isDeleting, isSigningUp } = useAuth();
   const { isOwner: isOwnerAccount } = useAccess();
@@ -115,11 +116,10 @@ const AppContent: React.FC = () => {
         sessionStorage.removeItem('medacademic_new_user_welcome');
       } catch {}
       if (flag !== '1' && flag !== 'routine') return;
-      newUserFlowRef.current = true;
-      setIsShellFlowBusy(true);
+      // Conta nova: nenhuma janela abre sozinha. O painel mostra o cartão "Primeiros passos"
+      // (rotina, se pulou no cadastro; disciplinas; tema de hoje; primeira tarefa) com links
+      // para o método, o tour e a configuração do site.
       setCurrentTab('dashboard');
-      // 'routine' = já respondeu a rotina no cadastro: vai direto para a configuração do site
-      setTimeout(() => (flag === 'routine' ? setIsSetupWizardOpen(true) : setIsRoutineSurveyOpen(true)), 400);
     };
     window.addEventListener('medacademic:new-user-welcome', start);
     start();
@@ -168,38 +168,8 @@ const AppContent: React.FC = () => {
     }
   };
 
-  // Guia rápido do Método (3 telas): abre sozinho UMA vez para quem ainda não viu — inclusive
-  // usuários antigos —, só depois de carregar a nuvem e sem tour, "Como usar" ou criação de perfil
-  // abertos. Na conta nova ele vem por último: tour → "Como usar a plataforma" → guia rápido.
-  const isSetupDone =
-    userProfile.onboardingCompleted || Boolean(activeUser && activeUser.onboardingCompleted) || subjects.length > 0;
-  const autoGuideUserRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!activeUserId || autoGuideUserRef.current === activeUserId) return;
-    if (methodGuideSeen || methodGuide.open) return;
-    if (!isInitialLoadComplete || cloudSyncStatus === 'syncing') return;
-    if (isTourOpen || isOnboardingOpen || isEditingProfileSetup || !isSetupDone || isShellFlowBusy || isRoutineSurveyOpen || isSetupWizardOpen) return;
-    // pequena espera: deixa a tela assentar e evita abrir no meio de uma troca de janela
-    const t = setTimeout(() => {
-      autoGuideUserRef.current = activeUserId;
-      openMethodGuide(-1);
-    }, 1200);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    activeUserId,
-    methodGuideSeen,
-    methodGuide.open,
-    isInitialLoadComplete,
-    cloudSyncStatus,
-    isTourOpen,
-    isOnboardingOpen,
-    isEditingProfileSetup,
-    isSetupDone,
-    isShellFlowBusy,
-    isRoutineSurveyOpen,
-    isSetupWizardOpen,
-  ]);
+  // O guia rápido do método não abre mais sozinho: fica no cartão "Primeiros passos" e no botão
+  // "Como funciona o método?" do painel.
 
   // Modals state
   const [isAddSubjectOpen, setIsAddSubjectOpen] = useState(false);

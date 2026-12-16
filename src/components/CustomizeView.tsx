@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, CalendarClock, Check, LayoutGrid, RotateCcw, Smartphone, SlidersHorizontal, Wand2 } from 'lucide-react';
 import { StudyRoutineModal } from './plan/StudyRoutineModal';
 import { SetupWizard } from './onboarding/SetupWizard';
+import { showFirstSteps } from './onboarding/FirstStepsCard';
 import { blocksToHours } from './plan/planShared';
 import { TURN_LABELS, WEEKDAY_SHORT, formatFreeHours, hoursByWeekdayOf } from '../data/studyMethod';
 import { useApp } from '../context/AppContext';
@@ -14,7 +15,7 @@ import { DEFAULT_WIDGETS, resolveWidgets } from './dashboard/dashboardPrefs';
 import { DEFAULT_MOBILE_TABS, MOBILE_TAB_OPTIONS, MOBILE_TABS_MAX, resolveMobileTabs } from './navTabs';
 
 export const CustomizeView: React.FC = () => {
-  const { studyMethod, studyPrefs, setDashboardPrefs, setMobileTabs, contestsActive, setCurrentTab, showNotification } = useApp();
+  const { studyMethod, studyPrefs, setDashboardPrefs, setMobileTabs, contestsActive, setCurrentTab, showNotification, userProfile } = useApp();
   const [routineOpen, setRoutineOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const freeTurns = studyPrefs.weekTurns ? studyPrefs.weekTurns.reduce((n, d) => n + d.filter((t) => t === 'livre').length, 0) : null;
@@ -68,14 +69,27 @@ export const CustomizeView: React.FC = () => {
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Deixe o site do seu jeito. Fica salvo na sua conta e vale para todos os semestres.</p>
         </div>
         {/* Roteiro de perguntas: painel, barras, método e aparência, passo a passo */}
-        <button
-          type="button"
-          id="customize-setup-wizard-btn"
-          onClick={() => setSetupOpen(true)}
-          className="shrink-0 min-h-[44px] px-4 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sm font-black inline-flex items-center gap-2"
-        >
-          <Wand2 className="h-4 w-4" /> Refazer configuração
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            id="customize-first-steps-btn"
+            onClick={() => {
+              showFirstSteps(userProfile.email);
+              setCurrentTab('dashboard');
+            }}
+            className="shrink-0 min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-bold"
+          >
+            Mostrar primeiros passos
+          </button>
+          <button
+            type="button"
+            id="customize-setup-wizard-btn"
+            onClick={() => setSetupOpen(true)}
+            className="shrink-0 min-h-[44px] px-4 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sm font-black inline-flex items-center gap-2"
+          >
+            <Wand2 className="h-4 w-4" /> Refazer configuração
+          </button>
+        </div>
       </div>
       <SetupWizard open={setupOpen} onClose={() => setSetupOpen(false)} />
 
