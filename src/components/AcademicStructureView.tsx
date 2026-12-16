@@ -113,8 +113,18 @@ export const AcademicStructureView: React.FC<AcademicStructureViewProps> = ({ on
   // disciplina recém-criada já abre na tela dela (só com o aviso explícito do AddSubjectModal)
   useEffect(() => {
     const onCreated = (e: Event) => {
-      const id = (e as CustomEvent<{ id?: string }>).detail?.id;
-      if (id) setDetail({ kind: 'subject', id });
+      const { id, kind } = (e as CustomEvent<{ id?: string; kind?: 'subject' | 'module' }>).detail || {};
+      if (!id) return;
+      // Mostra na visão onde ela aparece: disciplina em Grandes áreas, módulo em Módulos
+      // (antes a primeira disciplina era criada com a tela em Módulos e parecia que não tinha salvado)
+      const target: ViewMode = kind === 'module' ? 'module' : 'area';
+      setView(target);
+      try {
+        localStorage.setItem(VIEW_KEY, target);
+      } catch {
+        /* sem armazenamento */
+      }
+      setDetail({ kind: 'subject', id });
     };
     window.addEventListener(SUBJECT_CREATED_EVENT, onCreated);
     return () => window.removeEventListener(SUBJECT_CREATED_EVENT, onCreated);
