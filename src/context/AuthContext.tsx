@@ -140,7 +140,7 @@ const translateAuthError = (message: string): string => {
   if (m.includes('already registered') || m.includes('already been registered'))
     return 'Este e-mail já possui uma conta. Vá para a aba "Login" para acessar seu perfil.';
   if (m.includes('password should be') || m.includes('weak password'))
-    return 'Senha fraca: use pelo menos 6 caracteres (de preferência com letras e números).';
+    return 'Senha fraca: use pelo menos 8 caracteres (de preferência com letras e números).';
   if (m.includes('rate limit') || m.includes('too many'))
     return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Sem conexão com o servidor. Verifique sua internet.';
@@ -326,7 +326,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // ---------- Senha: esqueci, trocar, nova senha pelo link ----------
-  const MIN_PASSWORD = 6;
+  const MIN_PASSWORD = 8;
   const requestPasswordReset = async (email: string): Promise<AuthResult> => {
     const cleanEmail = normalizeEmail(email);
     if (!cleanEmail || !cleanEmail.includes('@')) return { success: false, error: 'Digite o e-mail da sua conta.' };

@@ -331,8 +331,8 @@ export const ProfileCreationPage: React.FC<ProfileCreationPageProps> = ({ signup
       setSignupError('Informe um e-mail válido para acessar seu perfil.');
       return;
     }
-    if (password.trim().length < 6) {
-      setSignupError('A senha deve ter pelo menos 6 caracteres.');
+    if (password.trim().length < 8) {
+      setSignupError('A senha deve ter pelo menos 8 caracteres.');
       return;
     }
     if (password !== confirmPassword) {
@@ -1253,7 +1253,7 @@ export const ProfileCreationPage: React.FC<ProfileCreationPageProps> = ({ signup
                         autoComplete="new-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Mínimo 6 caracteres"
+                        placeholder="Mínimo 8 caracteres"
                         className="w-full rounded-2xl bg-slate-950/55 border border-white/10 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-hidden focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30 transition-colors"
                       />
                     </div>

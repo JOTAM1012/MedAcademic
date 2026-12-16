@@ -147,7 +147,7 @@ export const PasswordRecoveryModal: React.FC = () => {
         <h2 id="password-recovery-title" className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
           <KeyRound className="h-5 w-5 text-sky-600 dark:text-sky-400" /> Crie sua nova senha
         </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Use pelo menos 6 caracteres. Depois é só entrar com ela.</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Use pelo menos 8 caracteres. Depois é só entrar com ela.</p>
         <PasswordField id="recovery-new" label="Nova senha" value={pw} onChange={setPw} />
         <PasswordField id="recovery-confirm" label="Repita a nova senha" value={pw2} onChange={setPw2} />
         {msg && <Msg kind={msg.kind} text={msg.text} />}
