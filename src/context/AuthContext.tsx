@@ -237,10 +237,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Supabase session: restores it on load and follows sign-in / sign-out / token refresh
   useEffect(() => {
     if (!supabase) return;
+    // Usuário da sessão já ativa: renovação automática do token (a cada hora), volta à aba ou
+    // conferência de senha não "reativam" a conta (isso fechava janelas e resetava a seleção)
+    let activeSessionUserId: string | null = null;
 
     const applySession = (session: Session | null) => {
       if (isDeletingRef.current) return;
       if (session?.user?.email) {
+        activeSessionUserId = session.user.id;
         const email = normalizeEmail(session.user.email);
         const cached = loadInitialAccounts().find((a) => a.email === email) || null;
         setCloudUserId(session.user.id);
@@ -258,13 +262,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Abriu pelo link "Esqueci minha senha": entra e pede a nova senha
       if (event === 'PASSWORD_RECOVERY') setIsPasswordRecovery(true);
       if (event === 'SIGNED_OUT') {
+        activeSessionUserId = null;
         if (!isDeletingRef.current) {
           clearActiveSession();
           setIsAuthModalOpen(true);
         }
         return;
       }
-      if (session) applySession(session);
+      if (!session) return;
+      if (event !== 'PASSWORD_RECOVERY' && session.user?.id && session.user.id === activeSessionUserId) return;
+      applySession(session);
     });
     return () => listener.subscription.unsubscribe();
   }, []);
