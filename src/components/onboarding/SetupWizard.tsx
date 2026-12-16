@@ -1,6 +1,6 @@
 // Assistente "Deixe o site do seu jeito": roteiro curto, só com toques, para configurar cada parte do site.
 // Abre depois do cadastro (antes do tour) e pode ser refeito em Personalizar › Refazer configuração.
-// Cada passo salva no lugar que já existe (setters do AppContext) ao tocar em "Continuar"; "Pular" não muda nada.
+// Cada passo salva no lugar que já existe (setters do AppContext) ao tocar em "Continuar"; "Pular tudo" fecha sem mudar nada.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, LayoutGrid, Monitor, Moon, PanelLeft, Repeat, Smartphone, Sparkles, Sun, Wand2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -135,7 +135,8 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ open, onClose, mode = 
     setStep(n);
   };
 
-  const skip = () => (step >= TOTAL ? close(true) : setStep(step + 1));
+  // "Pular tudo": fecha de uma vez (antes avançava só um passo e precisava de 6 cliques)
+  const skip = () => close(step >= TOTAL);
 
   const toggleWidget = (id: DashboardWidgetId) => setWidgets((w) => w.map((x) => (x.id === id ? { ...x, visible: !x.visible } : x)));
   const toggleSidebar = (id: string) => setSidebarHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]));
@@ -170,7 +171,7 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({ open, onClose, mode = 
             onClick={skip}
             className="mr-auto min-h-[40px] px-4 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            Pular
+            Pular tudo
           </button>
         ) : undefined
       }
