@@ -226,10 +226,13 @@ grant execute on function public.is_admin(), public.is_owner(), public.is_blocke
   public.admin_delete_user(uuid), public.admin_set_maintenance(boolean, text) to authenticated;
 
 -- ---------- Dono do site: papel + acesso vitalício ----------
-insert into public.app_admins (user_id, role)
-select id, 'owner' from auth.users where lower(email) = 'joaombseiffert@gmail.com'
-on conflict (user_id) do update set role = 'owner';
-
-insert into public.entitlements (user_id, plan, lifetime, note)
-select id, 'vitalicio', true, 'Dono do site' from auth.users where lower(email) = 'joaombseiffert@gmail.com'
-on conflict (user_id) do update set plan = 'vitalicio', lifetime = true, note = 'Dono do site', updated_at = now();
+-- O e-mail do Dono não fica no repositório (que é público). Para definir o Dono, rode no
+-- SQL Editor do Supabase as duas linhas abaixo trocando SEU_EMAIL pelo e-mail da conta:
+--
+-- insert into public.app_admins (user_id, role)
+-- select id, 'owner' from auth.users where lower(email) = lower('SEU_EMAIL')
+-- on conflict (user_id) do update set role = 'owner';
+--
+-- insert into public.entitlements (user_id, plan, lifetime, note)
+-- select id, 'vitalicio', true, 'Dono do site' from auth.users where lower(email) = lower('SEU_EMAIL')
+-- on conflict (user_id) do update set plan = 'vitalicio', lifetime = true, note = 'Dono do site', updated_at = now();
