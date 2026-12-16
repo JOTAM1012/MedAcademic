@@ -155,8 +155,11 @@ export const DashboardView: React.FC = () => {
 
   // Blocos do grid: os cartões escolhidos (na ordem do usuário) + o resumo da semana como bloco largo,
   // logo depois do plano de hoje (ou no começo, se o plano estiver escondido)
+  // Visual novo: o plano de hoje sai do grid e vira o "Agora" grande no topo
+  const heroPlan = isShown('plan') && !editing;
   const tiles: Array<{ key: string; size: BentoSize; node: React.ReactNode }> = [];
   shown.forEach((w) => {
+    if (heroPlan && w.id === 'plan') return;
     const node = renderWidget(w.id);
     if (node) tiles.push({ key: w.id, size: WIDGETS[w.id].size, node });
   });
@@ -264,6 +267,9 @@ export const DashboardView: React.FC = () => {
 
       {/* Conta nova: cartão "Primeiros passos" (some quando termina ou o aluno esconde) */}
       <FirstStepsCard />
+
+      {heroPlan && <TodayPlanPanel compact hero />}
+      {heroPlan && tiles.length > 0 && <div aria-hidden className="h-px bg-slate-200/80 dark:bg-slate-800/80" />}
 
       {/* ---------- Filtros + lápis ---------- */}
       <div id="dash-toolbar" className="flex flex-wrap items-center justify-between gap-2">

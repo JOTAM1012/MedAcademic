@@ -59,3 +59,39 @@
     transition: none;
   }
 }
+
+/* ===== Visual novo (A + C) =====
+   "Agora" grande no topo: brilho suave na cor da marca, sem caixa pesada em volta do resto */
+.dash-hero #today-now-card {
+  border-color: color-mix(in srgb, var(--brand) 28%, transparent);
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--brand) 12%, transparent), transparent 65%),
+    #ffffff;
+}
+.dark .dash-hero #today-now-card {
+  border-color: color-mix(in srgb, var(--brand) 24%, transparent);
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--brand) 14%, transparent), transparent 65%),
+    #121212;
+}
+
+/* Resto do painel mais calmo: cartões sem fundo, só uma linha fina em cima.
+   !important: as cores de borda e superfície do tema (index.css) também usam !important */
+#dash-grid > .bento-tile > * {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-top-color: rgb(217 213 204 / 0.9) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0;
+  padding-right: 0;
+}
+.dark #dash-grid > .bento-tile > * {
+  border-top-color: rgb(38 38 38) !important;
+}
+@media (hover: hover) {
+  #dash-grid > .bento-tile > *:hover,
+  .dark #dash-grid > .bento-tile > *:hover {
+    border-top-color: color-mix(in srgb, var(--brand) 45%, transparent) !important;
+  }
+}

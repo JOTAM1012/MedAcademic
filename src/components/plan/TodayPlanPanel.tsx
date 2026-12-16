@@ -49,6 +49,8 @@ import { AnimatedCheck } from '../shared/AnimatedCheck';
 interface TodayPlanPanelProps {
   /** Versão do Painel: só "Agora" + progresso + 3 próximas + "Abrir meu plano" */
   compact?: boolean;
+  /** Painel, visual novo: "Agora" grande no topo, com as próximas tarefas ao lado (abaixo, no celular) */
+  hero?: boolean;
   /** Quem abre o "Planejar semana" (o Planner tem um só); sem isso o painel abre o seu */
   onOpenWeekPlan?: () => void;
 }
@@ -62,7 +64,7 @@ interface SecondaryAction {
   id: string;
 }
 
-export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, onOpenWeekPlan }) => {
+export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, onOpenWeekPlan }) => {
   const app = useApp();
   const {
     studyMethod,
@@ -115,7 +117,15 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, onOpenW
     }
   });
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [nowSteps, setNowSteps] = useState(true);
+  // No painel novo, no celular, o passo a passo começa fechado para o "Começar" aparecer sem rolar
+  const [nowSteps, setNowSteps] = useState(() => {
+    if (!hero) return true;
+    try {
+      return !window.matchMedia('(max-width: 767px)').matches;
+    } catch {
+      return true;
+    }
+  });
   // Passo a passo da tarefa. No tema novo, cada passo tem um quadradinho (fica salvo no tema)
   const StepList = (t: PlanTask) => {
     const block = t.kind === 'new_block' && t.blockId ? topicBlocks.find((b) => b.id === t.blockId) : undefined;
@@ -732,6 +742,58 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, onOpenW
       <CloseDayModal open={closeOpen} onClose={() => setCloseOpen(false)} />
     </>
   );
+
+  // ================================================================= Painel, visual novo ("Agora" grande)
+  if (compact && hero) {
+    const upcoming = pending.filter((t) => t.kind !== 'blank_page' && t.id !== next?.id).slice(0, 4);
+    return (
+      <section
+        id="today-plan-compact"
+        aria-label="Seu plano de hoje"
+        className="dash-hero grid gap-4 lg:gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] items-start"
+      >
+        <div className="min-w-0">
+          {plan.dayKind !== 'normal' && (
+            <span className={`mb-2 inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full border ${kind.cls}`}>
+              {kind.emoji} {kind.label}
+            </span>
+          )}
+          {NowCard({})}
+        </div>
+        <div className="min-w-0 flex flex-col gap-3 lg:pt-1">
+          {Progress()}
+          {showEmpty ? (
+            EmptyCard({ small: true })
+          ) : (
+            upcoming.length > 0 && (
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Depois</p>
+                <ul className="mt-1">
+                  {upcoming.map((t) => (
+                    <li key={t.id} className="flex items-center gap-3 min-w-0 py-2.5 border-t border-slate-200/70 dark:border-slate-800 first:border-t-0 text-sm">
+                      <span className="h-4 w-4 shrink-0 rounded-full border-[1.5px] border-slate-300 dark:border-slate-600" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate font-semibold text-slate-700 dark:text-slate-200">{t.title}</span>
+                      <span className="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">{taskSizeLabel(t)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          )}
+          {Suggestions({ small: true })}
+          <button
+            type="button"
+            id="today-open-plan"
+            onClick={() => openPlannerToday()}
+            className="self-start min-h-[40px] text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-sky-700 dark:hover:text-sky-300 underline underline-offset-4 inline-flex items-center gap-1"
+          >
+            Abrir meu plano <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        {modals}
+      </section>
+    );
+  }
 
   // ================================================================= versão do Painel
   if (compact) {
