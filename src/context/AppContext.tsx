@@ -99,6 +99,7 @@ import {
 import { useAuth, isLocalOnly } from './AuthContext';
 import { getIDBData, setIDBData } from '../lib/indexedDB';
 import { STORAGE_FULL_EVENT } from '../lib/storageSafety';
+import { compactQuestionLogs, compactStudySessions } from '../data/historyCompaction';
 import { REVIEWS_TO_MASTER, getReviewsDone } from '../data/topicStatus';
 import { supabase, APP_STATE_TABLE } from '../lib/supabase';
 import { inPeriod, nextPeriod, nextSemesterName, periodByCode, periodForDate } from '../data/academicCalendar';
@@ -1166,6 +1167,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setIDBData(`topic_blocks_${activeUserId}`, topicBlocks);
     }
   }, [topicBlocks, activeUserId, isInitialLoadComplete]);
+
+  // Histórico antigo (> 6 meses) resumido por dia, uma vez por abertura, depois que tudo carregou
+  // (inclusive a nuvem). Totais iguais; só menos registros. Conversa antiga do tutor: guarda as 100 últimas.
+  const compactedUserRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!activeUserId || !isInitialLoadComplete || compactedUserRef.current === activeUserId) return;
+    const uid = activeUserId;
+    const t = setTimeout(() => {
+      compactedUserRef.current = uid;
+      setStudySessions((prev) => compactStudySessions(prev));
+      setQuestionLogs((prev) => compactQuestionLogs(prev));
+      setTutorMessages((prev) => (Array.isArray(prev) && prev.length > 100 ? prev.slice(-100) : prev));
+    }, 15000);
+    return () => clearTimeout(t);
+  }, [activeUserId, isInitialLoadComplete]);
 
   useEffect(() => {
     if (activeUserId && isInitialLoadComplete) {
