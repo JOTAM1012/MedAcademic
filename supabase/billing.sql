@@ -119,3 +119,7 @@ create policy "app_state_update_own" on public.app_state
   for update to authenticated
   using ((select auth.uid()) = user_id and not public.is_blocked())
   with check ((select auth.uid()) = user_id and not public.is_blocked() and public.has_premium());
+
+-- As funções de cobrança (Edge Functions) usam a chave de serviço: precisam ler e gravar aqui
+grant select, insert, update on public.entitlements to service_role;
+grant select, insert on public.billing_events to service_role;
