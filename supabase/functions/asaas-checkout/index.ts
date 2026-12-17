@@ -46,10 +46,12 @@ Deno.serve(async (req) => {
       await asaas(`/subscriptions/${ent.provider_subscription_id}`, { method: 'DELETE' }).catch(() => undefined);
     }
 
-    // Primeira cobrança: hoje, ou no fim do teste grátis se ele ainda está valendo
+    // Primeira cobrança: hoje, ou o que vier depois entre o fim do teste grátis
+    // e o fim do período já pago (quem cancelou e voltou não paga o mesmo mês duas vezes)
     const today = todayBR();
-    const trialEnd = ent?.trial_ends_at ? new Date(ent.trial_ends_at).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : null;
-    const nextDueDate = trialEnd && trialEnd > today ? trialEnd : today;
+    const dayBR = (iso: string | null | undefined) =>
+      iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : '';
+    const nextDueDate = [today, dayBR(ent?.trial_ends_at), dayBR(ent?.current_period_end)].sort().pop()!;
 
     const sub = await asaas('/subscriptions', {
       method: 'POST',
@@ -73,7 +75,11 @@ Deno.serve(async (req) => {
       provider_customer_id: customerId,
       provider_subscription_id: sub.id,
       billing_cycle: cycle,
-      status: ent?.status === 'active' ? 'active' : 'pending',
+      // Período já pago ainda valendo (ex.: cancelou e voltou): segue ativa até a próxima cobrança
+      status:
+        ent?.status === 'active' || (ent?.current_period_end && new Date(ent.current_period_end) > new Date())
+          ? 'active'
+          : 'pending',
       updated_at: new Date().toISOString(),
     });
 

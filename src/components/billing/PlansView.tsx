@@ -60,9 +60,9 @@ export const PlansView: React.FC = () => {
 
   const { isAdmin, lifetime, isPremium, subStatus, trialEndsAt, periodEnd, billingCycle, hasSubscription } = access;
   const trialLeft = daysUntil(trialEndsAt);
-  const inTrial = trialLeft > 0 && subStatus !== 'active';
   const paidActive = (subStatus === 'active' || subStatus === 'past_due') && hasSubscription;
-  const canceledWithAccess = subStatus === 'canceled' && isPremium;
+  const canceledWithAccess = subStatus === 'canceled' && isPremium && !!periodEnd;
+  const inTrial = trialLeft > 0 && !paidActive && !canceledWithAccess;
   const free = isAdmin || lifetime;
 
   const startCheckout = async () => {
@@ -223,6 +223,11 @@ export const PlansView: React.FC = () => {
               {inTrial && (
                 <p className="-mt-1 text-[11px] text-center text-slate-500 dark:text-slate-400">
                   A primeira cobrança vence no fim do teste grátis.
+                </p>
+              )}
+              {canceledWithAccess && periodEnd && (
+                <p className="-mt-1 text-[11px] text-center text-slate-500 dark:text-slate-400">
+                  A nova cobrança vence em {fmtDate(periodEnd)}, quando acaba o período já pago.
                 </p>
               )}
               <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-start gap-1.5">

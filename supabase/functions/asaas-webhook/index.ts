@@ -47,6 +47,11 @@ Deno.serve(async (req) => {
 
   if (!ent) return json({ ok: true, ignored: 'unknown_customer' });
 
+  // Aviso de uma assinatura antiga (já trocada por outra): registra, mas não mexe no acesso
+  if (subId && ent.provider_subscription_id && subId !== ent.provider_subscription_id) {
+    return json({ ok: true, ignored: 'old_subscription' });
+  }
+
   const cycle: Cycle = ent.billing_cycle === 'yearly' ? 'yearly' : 'monthly';
   const now = new Date().toISOString();
   let patch: Record<string, unknown> | null = null;
