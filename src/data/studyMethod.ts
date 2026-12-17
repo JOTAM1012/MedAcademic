@@ -2162,6 +2162,12 @@ export const buildDayPlan = (input: PlanInput): DayPlan => {
     }
     prepared[i] = next;
   });
+  // Sem tema nem revisão no dia, não há resumo para ler: a leitura fica opcional (não vira o "Agora" nem conta na meta)
+  if (!prepared.some((t) => !t.skipped && !t.optional && t.kind !== 'blank_page' && t.kind !== 'flashcards' && t.kind !== 'summary')) {
+    prepared.forEach((t, i) => {
+      if (t.kind === 'summary' && !t.optional) prepared[i] = { ...t, optional: true };
+    });
+  }
   const live = prepared.filter((t) => !t.skipped);
   const autoThemes = live.filter((t) => isTheme(t) && !state.detail?.[t.id]?.minutes);
   const fixedThemeUnits = live.filter((t) => isTheme(t) && !!state.detail?.[t.id]?.minutes).reduce((a, t) => a + t.pomodoros, 0);

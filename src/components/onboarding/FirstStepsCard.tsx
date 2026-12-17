@@ -61,7 +61,7 @@ export const useFirstStepsVisible = () => {
 };
 
 export const FirstStepsCard: React.FC = () => {
-  const { userProfile, subjects, studyMethod, setCurrentTab, openMethodGuide, requestTour, showNotification } = useApp();
+  const { userProfile, subjects, topicBlocks, topics, studyMethod, setCurrentTab, openMethodGuide, requestTour, showNotification } = useApp();
   const email = userProfile.email;
   const visible = useFirstStepsVisible();
   const [routineOpen, setRoutineOpen] = useState(false);
@@ -80,7 +80,11 @@ export const FirstStepsCard: React.FC = () => {
   };
 
   const dayPlans: DayPlanState[] = Object.values(studyMethod.dayPlans || {});
-  const choseTheme = dayPlans.some((d) => (d.accepted?.length || 0) > 0 || (d.custom?.length || 0) > 0);
+  // Tema escolhido: aceito no plano do dia, tarefa própria ou um tema/tópico com data marcada ("Estudar hoje")
+  const choseTheme =
+    dayPlans.some((d) => (d.accepted?.length || 0) > 0 || (d.custom?.length || 0) > 0) ||
+    topicBlocks.some((b) => !!b.plannedDate) ||
+    topics.some((t) => !!t.firstContactDate);
   const didTask = dayPlans.some((d) => (d.done?.length || 0) > 0);
 
   // "Escolher" e "Começar": o plano de hoje fica no painel; se o aluno tirou do painel, vai ao Planner

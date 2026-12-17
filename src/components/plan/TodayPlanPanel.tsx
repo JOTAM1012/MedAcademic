@@ -2,7 +2,7 @@
 // progresso do dia, lista recolhível de tarefas, sugestões de tema (só entram se o aluno aceitar),
 // "Encerrar o dia" (o aluno decide o que fazer com o que ficou), controles de 1 toque
 // (dia difícil, plantão) e lembretes de sono/cuidado. `compact` = versão do Painel.
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import IconSwap from '../shared/IconSwap';
 import {
   ArrowRight,
@@ -175,6 +175,16 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, o
     );
   };
   const [adding, setAdding] = useState<null | 'task' | 'patient'>(null);
+  // "+ Adicionar › Tarefa minha" no topo do Planner abre o formulário daqui
+  useEffect(() => {
+    if (compact) return;
+    const open = () => {
+      setAdding('task');
+      window.setTimeout(() => document.getElementById('today-add-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+    };
+    window.addEventListener('medacademic:add-own-task', open);
+    return () => window.removeEventListener('medacademic:add-own-task', open);
+  }, [compact]);
   const [customTitle, setCustomTitle] = useState('');
   const [customBlocks, setCustomBlocks] = useState(1);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -196,6 +206,15 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, o
   const realCount = plan.tasks.filter(isRealTask).length;
   const lightDay = plan.dayKind === 'rest' || plan.dayKind === 'pos_plantao' || plan.dayKind === 'pos_prova';
   const showEmpty = realCount < 2 && !lightDay;
+  // Sem tarefa de verdade para agora (só a rotina opcional): o "próximo passo" ocupa o lugar do "Agora"
+  const emptyNow = showEmpty && (!next || !isRealTask(next));
+  // Mensagem padrão de dia vazio: o cartão do próximo passo já diz o mesmo
+  const dayMessage = emptyNow && plan.message?.startsWith('Nada marcado para hoje') ? undefined : plan.message;
+  const optionalCount = plan.tasks.length - plan.tasks.filter((t) => !t.optional || t.done).length;
+  const countLabel =
+    plan.totalCount === 0
+      ? `${optionalCount} tarefa${optionalCount === 1 ? '' : 's'} opciona${optionalCount === 1 ? 'l' : 'is'}`
+      : `${plan.doneCount} de ${plan.totalCount} tarefa${plan.totalCount === 1 ? '' : 's'}${optionalCount > 0 ? ` · +${optionalCount} opciona${optionalCount === 1 ? 'l' : 'is'}` : ''}`;
   const pct = plan.totalCount > 0 ? Math.round((plan.doneCount / plan.totalCount) * 100) : 0;
   const allDone = plan.totalCount > 0 && plan.doneCount >= plan.totalCount;
   const kind = DAY_KIND_INFO[plan.dayKind];
@@ -612,7 +631,7 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, o
     <div id="today-progress">
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="font-bold text-slate-700 dark:text-slate-200">
-          {plan.doneCount} de {plan.totalCount} tarefa{plan.totalCount === 1 ? '' : 's'}
+          {countLabel}
         </span>
         <span className="text-slate-500 dark:text-slate-400">
           ≈ {blocksToHours(plan.planned)} de {blocksToHours(plan.capacity)} de foco
@@ -758,11 +777,11 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, o
               {kind.emoji} {kind.label}
             </span>
           )}
-          {NowCard({})}
+          {emptyNow ? EmptyCard({}) : NowCard({})}
         </div>
         <div className="min-w-0 flex flex-col gap-3 lg:pt-1">
           {Progress()}
-          {showEmpty ? (
+          {showEmpty && !emptyNow ? (
             EmptyCard({ small: true })
           ) : (
             upcoming.length > 0 && (
@@ -810,9 +829,9 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, o
             </span>
           )}
         </div>
-        {NowCard({ small: true })}
+        {emptyNow ? EmptyCard({ small: true }) : NowCard({ small: true })}
         {Progress()}
-        {showEmpty ? (
+        {showEmpty && !emptyNow ? (
           EmptyCard({ small: true })
         ) : (
           upcoming.length > 0 && (
@@ -905,13 +924,13 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, o
       )}
 
       {/* Mensagem do dia */}
-      {plan.message && plan.overflowReviews === 0 && (
+      {dayMessage && plan.overflowReviews === 0 && (
         <p id="today-message" className="order-last sm:order-none rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 px-4 py-3 text-[13px] text-slate-700 dark:text-slate-200">
-          {plan.message}
+          {dayMessage}
         </p>
       )}
 
-      {NowCard({})}
+      {emptyNow ? EmptyCard({}) : NowCard({})}
       </div>
 
       {/* Lembretes de prova (30/15/7/3/1 dias antes, se ainda não começou os assuntos) */}
@@ -932,15 +951,12 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, o
         </div>
       ))}
 
-      {showEmpty && EmptyCard({})}
+      {showEmpty && !emptyNow && EmptyCard({})}
 
       {/* Controles de 1 toque */}
       <div id="today-controls" className="flex flex-wrap items-center gap-1.5">
         <button type="button" id="today-low-energy-btn" aria-pressed={!!dayState.lowEnergy} onClick={() => setLowEnergy(date, !dayState.lowEnergy)} className={ctrl(!!dayState.lowEnergy)}>
           <CloudRain className="h-3.5 w-3.5" /> Dia difícil
-        </button>
-        <button type="button" id="today-plan-day-btn" onClick={() => setDayPlanOpen(true)} className={`${ctrl(false)} !border-sky-400 dark:!border-sky-600 !text-sky-700 dark:!text-sky-300`}>
-          <SlidersHorizontal className="h-3.5 w-3.5" /> Planejar dia
         </button>
         {!showPlantao && (
           <>
@@ -988,9 +1004,6 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, o
             </button>
           </>
         )}
-        <button type="button" id="today-add-task-btn" aria-expanded={adding === 'task'} onClick={() => setAdding(adding === 'task' ? null : 'task')} className={ctrl(adding === 'task')}>
-          <Plus className="h-3.5 w-3.5" /> Tarefa minha
-        </button>
         {isInternato && (
           <button type="button" id="today-patient-btn" aria-expanded={adding === 'patient'} onClick={() => setAdding(adding === 'patient' ? null : 'patient')} className={ctrl(adding === 'patient')}>
             <Stethoscope className="h-3.5 w-3.5" /> Paciente de hoje → revisar o tema
@@ -1093,7 +1106,7 @@ export const TodayPlanPanel: React.FC<TodayPlanPanelProps> = ({ compact, hero, o
           className="w-full min-h-[52px] flex items-center justify-between gap-2 px-4 py-3 text-left"
         >
           <span className="text-sm font-black text-slate-900 dark:text-white">
-            {listOpen ? 'O dia todo' : 'Ver o dia todo'} <span className="font-bold text-slate-500 dark:text-slate-400">· {plan.tasks.length} tarefa{plan.tasks.length === 1 ? '' : 's'}</span>
+            {listOpen ? 'O dia todo' : 'Ver o dia todo'} <span className="font-bold text-slate-500 dark:text-slate-400">· {countLabel}</span>
           </span>
           <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${listOpen ? 'rotate-180' : ''}`} />
         </button>
