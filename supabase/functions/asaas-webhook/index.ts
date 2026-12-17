@@ -2,7 +2,7 @@
 // e atualiza o acesso do aluno. Publicar SEM exigir login (verify_jwt = false): quem chama é o Asaas.
 // Segurança: o Asaas manda o cabeçalho "asaas-access-token", que precisa bater com ASAAS_WEBHOOK_TOKEN.
 // Sempre responde 200 depois de conferir o token: se o Asaas receber erros seguidos, ele pausa a fila.
-import { admin, json, periodEndFrom, safeEqual, type Cycle } from '../_shared/asaas.ts';
+import { admin, isCycle, json, periodEndFrom, safeEqual, type Cycle } from '../_shared/asaas.ts';
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, ignored: 'old_subscription' });
   }
 
-  const cycle: Cycle = ent.billing_cycle === 'yearly' ? 'yearly' : 'monthly';
+  const cycle: Cycle = isCycle(ent.billing_cycle) ? ent.billing_cycle : 'monthly';
   const now = new Date().toISOString();
   let patch: Record<string, unknown> | null = null;
 

@@ -1,12 +1,24 @@
-// Tela "Planos": teste grátis, assinatura mensal/anual (Asaas) e gerenciar/cancelar.
+// Tela "Planos": teste grátis, assinatura mensal/semestral/anual (Asaas), preço de fundador e gerenciar/cancelar.
 import React, { useState } from 'react';
-import { ArrowRight, CalendarClock, Check, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CalendarClock, Check, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { daysUntil, useAccess } from '../../context/AccessContext';
 import { useApp } from '../../context/AppContext';
-import { PRICES, TRIAL_DAYS, brl, yearlyPerMonth, yearlySavingPct } from '../../data/pricing';
-
-type Cycle = 'monthly' | 'yearly';
+import {
+  CYCLES,
+  CYCLE_ADJ,
+  CYCLE_NAME,
+  CYCLE_UNIT,
+  FOUNDER_PRICES,
+  FOUNDER_UNTIL,
+  PRICES,
+  TRIAL_DAYS,
+  brl,
+  isFounderWindow,
+  perMonth,
+  savingPct,
+  type Cycle,
+} from '../../data/pricing';
 
 const FEATURES = [
   'Plano do dia com o "Agora" e o passo a passo',
@@ -64,6 +76,11 @@ export const PlansView: React.FC = () => {
   const canceledWithAccess = subStatus === 'canceled' && isPremium && !!periodEnd;
   const inTrial = trialLeft > 0 && !paidActive && !canceledWithAccess;
   const free = isAdmin || lifetime;
+  const founder = isFounderWindow();
+  const prices = founder ? FOUNDER_PRICES : PRICES;
+  const { billingPrice } = access;
+  const myCycle: Cycle = billingCycle ?? 'monthly';
+  const myPrice = billingPrice ?? PRICES[myCycle];
 
   const startCheckout = async () => {
     setError(null);
@@ -117,7 +134,7 @@ export const PlansView: React.FC = () => {
   const statusLine = free
     ? 'Sua conta tem acesso completo, sem cobrança.'
     : paidActive
-      ? `Assinatura ${billingCycle === 'yearly' ? 'anual' : 'mensal'} ativa${periodEnd ? `, renova em ${fmtDate(periodEnd)}` : ''}.`
+      ? `Assinatura ${CYCLE_ADJ[myCycle]} ativa${periodEnd ? `, renova em ${fmtDate(periodEnd)}` : ''}.`
       : canceledWithAccess
         ? `Assinatura cancelada. Seu acesso continua até ${fmtDate(periodEnd)}.`
         : inTrial
@@ -138,9 +155,9 @@ export const PlansView: React.FC = () => {
 
       {!free && !paidActive && (
         <>
-          {/* Mensal / Anual */}
+          {/* Mensal / Semestral / Anual */}
           <div role="radiogroup" aria-label="Forma de pagamento" className="inline-flex rounded-full border border-slate-200 dark:border-slate-800 p-1">
-            {(['monthly', 'yearly'] as Cycle[]).map((c) => (
+            {CYCLES.map((c) => (
               <button
                 key={c}
                 type="button"
@@ -148,11 +165,14 @@ export const PlansView: React.FC = () => {
                 aria-checked={cycle === c}
                 id={`plans-cycle-${c}`}
                 onClick={() => setCycle(c)}
-                className={`min-h-[36px] px-4 rounded-full text-xs font-bold transition-colors ${
+                className={`min-h-[36px] px-3 sm:px-4 rounded-full text-xs font-bold transition-colors ${
                   cycle === c ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
-                {c === 'monthly' ? 'Mensal' : `Anual · ${yearlySavingPct()}% mais barato`}
+                {CYCLE_NAME[c]}
+                {c !== 'monthly' && (
+                  <span className={`ml-1 ${cycle === c ? 'opacity-80' : 'text-emerald-700 dark:text-emerald-400'}`}>−{savingPct(c, prices)}%</span>
+                )}
               </button>
             ))}
           </div>
@@ -160,12 +180,28 @@ export const PlansView: React.FC = () => {
           <section id="plans-card" className="rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 grid gap-6 sm:grid-cols-[1fr_1fr]">
             <div>
               <p className="text-[11px] font-black uppercase tracking-[0.14em] text-sky-600 dark:text-sky-400">MedAcademic Pro</p>
+              {founder && (
+                <p id="plans-founder-badge" className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-400/15 px-2.5 py-1 text-[11px] font-black text-amber-800 dark:text-amber-300">
+                  <Sparkles className="h-3 w-3" />
+                  Preço de fundador
+                </p>
+              )}
               <p className="mt-2 text-3xl font-black tabular-nums text-slate-900 dark:text-white">
-                {cycle === 'monthly' ? brl(PRICES.monthly) : brl(PRICES.yearly)}
-                <span className="text-sm font-bold text-slate-500 dark:text-slate-400"> /{cycle === 'monthly' ? 'mês' : 'ano'}</span>
+                {brl(prices[cycle])}
+                <span className="text-sm font-bold text-slate-500 dark:text-slate-400"> /{CYCLE_UNIT[cycle]}</span>
               </p>
-              {cycle === 'yearly' && (
-                <p className="text-xs text-slate-500 dark:text-slate-400">Sai por {brl(yearlyPerMonth())} por mês.</p>
+              {founder && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Preço normal: <span className="line-through">{brl(PRICES[cycle])}</span>
+                </p>
+              )}
+              {cycle !== 'monthly' && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">Sai por {brl(perMonth(cycle, prices))} por mês.</p>
+              )}
+              {founder && (
+                <p className="mt-2 text-xs font-bold text-amber-800 dark:text-amber-300">
+                  Assine até {fmtDate(FOUNDER_UNTIL)} e pague esse valor enquanto não cancelar.
+                </p>
               )}
               <ul className="mt-4 space-y-2">
                 {FEATURES.map((f) => (
@@ -249,7 +285,8 @@ export const PlansView: React.FC = () => {
         <section id="plans-manage" className="rounded-3xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-sm font-bold text-slate-900 dark:text-white">
-              MedAcademic Pro · {billingCycle === 'yearly' ? `${brl(PRICES.yearly)}/ano` : `${brl(PRICES.monthly)}/mês`}
+              MedAcademic Pro · {brl(myPrice)}/{CYCLE_UNIT[myCycle]}
+              {myPrice < PRICES[myCycle] && <span className="ml-1.5 text-[11px] font-black text-amber-700 dark:text-amber-300">preço de fundador</span>}
             </p>
             {subStatus === 'past_due' && (
               <p className="text-xs font-bold text-amber-700 dark:text-amber-300 mt-0.5">A última cobrança está em aberto. Confira o seu e-mail.</p>

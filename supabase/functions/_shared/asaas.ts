@@ -3,7 +3,6 @@
 //   ASAAS_API_KEY          chave da API do Asaas (comece pela do sandbox)
 //   ASAAS_BASE_URL         https://api-sandbox.asaas.com/v3 (teste) ou https://api.asaas.com/v3 (produção)
 //   ASAAS_WEBHOOK_TOKEN    o mesmo "token de autenticação" cadastrado no webhook do Asaas
-//   PRICE_MONTHLY / PRICE_YEARLY   opcionais (padrão 19.90 e 179.90)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 export const CORS = {
@@ -15,12 +14,21 @@ export const CORS = {
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-export const PRICES = {
-  monthly: Number(Deno.env.get('PRICE_MONTHLY') || '19.90'),
-  yearly: Number(Deno.env.get('PRICE_YEARLY') || '179.90'),
-} as const;
+// Preços (mantenha iguais aos de src/data/pricing.ts, que só mostram na tela)
+export const PRICES = { monthly: 19.9, semiannual: 99.9, yearly: 179.9 } as const;
+// Preço de fundador: quem assinar até 28/02/2027 paga este valor enquanto não cancelar
+// (o Asaas guarda o valor na assinatura; cancelou e voltou depois do prazo, paga o normal)
+export const FOUNDER_PRICES = { monthly: 14.9, semiannual: 79.9, yearly: 149.9 } as const;
+export const FOUNDER_UNTIL = '2027-03-01T02:59:59Z'; // 28/02/2027, 23:59 em Brasília
 
 export type Cycle = keyof typeof PRICES;
+export const CYCLES: Cycle[] = ['monthly', 'semiannual', 'yearly'];
+export const isCycle = (c: unknown): c is Cycle => CYCLES.includes(c as Cycle);
+export const isFounderWindow = (now = new Date()) => now.getTime() <= new Date(FOUNDER_UNTIL).getTime();
+export const priceFor = (cycle: Cycle) => (isFounderWindow() ? FOUNDER_PRICES : PRICES)[cycle];
+export const ASAAS_CYCLE: Record<Cycle, string> = { monthly: 'MONTHLY', semiannual: 'SEMIANNUALLY', yearly: 'YEARLY' };
+export const CYCLE_LABEL: Record<Cycle, string> = { monthly: 'mensal', semiannual: 'semestral', yearly: 'anual' };
+const CYCLE_MONTHS: Record<Cycle, number> = { monthly: 1, semiannual: 6, yearly: 12 };
 
 /** Cliente com a chave de serviço (ignora RLS): só para uso aqui no servidor */
 export const admin = () =>
@@ -61,10 +69,10 @@ export const asaas = async (path: string, init: { method?: string; body?: unknow
 /** Data de hoje no fuso de Brasília (AAAA-MM-DD) */
 export const todayBR = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
-/** Soma um mês ou um ano a uma data AAAA-MM-DD e devolve o fim do dia em Brasília (ISO) */
+/** Soma o período (1, 6 ou 12 meses) a uma data AAAA-MM-DD e devolve o fim do dia em Brasília (ISO) */
 export const periodEndFrom = (dueDate: string, cycle: Cycle) => {
   const [y, m, d] = dueDate.split('-').map(Number);
-  const end = new Date(Date.UTC(y + (cycle === 'yearly' ? 1 : 0), m - 1 + (cycle === 'monthly' ? 1 : 0), d, 23 + 3, 59, 59));
+  const end = new Date(Date.UTC(y, m - 1 + CYCLE_MONTHS[cycle], d, 23 + 3, 59, 59));
   return end.toISOString();
 };
 

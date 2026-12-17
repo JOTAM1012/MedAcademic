@@ -27,7 +27,9 @@ export interface AccessState {
   isPremium: boolean;
   subStatus: SubStatus | null;
   trialEndsAt: string | null;
-  billingCycle: 'monthly' | 'yearly' | null;
+  billingCycle: 'monthly' | 'semiannual' | 'yearly' | null;
+  /** Valor que a assinatura cobra (guarda o preço de fundador) */
+  billingPrice: number | null;
   periodEnd: string | null;
   hasSubscription: boolean;
   maintenance: boolean;
@@ -48,6 +50,7 @@ const DEFAULT: AccessState = {
   subStatus: null,
   trialEndsAt: null,
   billingCycle: null,
+  billingPrice: null,
   periodEnd: null,
   hasSubscription: false,
   maintenance: false,
@@ -134,7 +137,8 @@ export const AccessProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isPremium: d.is_premium === undefined ? true : !!d.is_premium,
       subStatus: (d.status as SubStatus) || null,
       trialEndsAt: d.trial_ends_at || null,
-      billingCycle: d.billing_cycle === 'yearly' ? 'yearly' : d.billing_cycle === 'monthly' ? 'monthly' : null,
+      billingCycle: ['monthly', 'semiannual', 'yearly'].includes(d.billing_cycle) ? d.billing_cycle : null,
+      billingPrice: d.billing_price == null ? null : Number(d.billing_price),
       periodEnd: d.current_period_end || null,
       hasSubscription: !!d.has_subscription,
       maintenance: !!d.maintenance,

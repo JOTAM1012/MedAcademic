@@ -135,3 +135,33 @@ begin
   return new;
 end $function$;
 revoke execute on function public.start_trial_for_new_user() from public, anon, authenticated;
+
+-- ---------- Plano semestral e preço de fundador (dez/2026) ----------
+-- billing_price: valor que a assinatura cobra (o de fundador fica guardado enquanto não cancelar)
+alter table public.entitlements add column if not exists billing_price numeric(10, 2);
+alter table public.entitlements drop constraint if exists entitlements_cycle_check;
+alter table public.entitlements add constraint entitlements_cycle_check
+  check (billing_cycle is null or billing_cycle in ('monthly', 'semiannual', 'yearly'));
+
+create or replace function public.my_access()
+returns json language sql stable security definer set search_path = ''
+as $$
+  select json_build_object(
+    'role', (select a.role from public.app_admins a where a.user_id = (select auth.uid())),
+    'blocked', public.is_blocked(),
+    'block_reason', (select s.reason from public.account_status s where s.user_id = (select auth.uid()) and s.blocked),
+    'plan', coalesce(e.plan, 'free'),
+    'lifetime', coalesce(e.lifetime, false),
+    'is_premium', public.has_premium(),
+    'status', e.status,
+    'trial_ends_at', e.trial_ends_at,
+    'billing_cycle', e.billing_cycle,
+    'billing_price', e.billing_price,
+    'current_period_end', e.current_period_end,
+    'has_subscription', e.provider_subscription_id is not null,
+    'maintenance', (select st.maintenance from public.site_settings st where st.id = 1),
+    'maintenance_message', (select st.maintenance_message from public.site_settings st where st.id = 1)
+  )
+  from (select 1) one
+  left join public.entitlements e on e.user_id = (select auth.uid())
+$$;

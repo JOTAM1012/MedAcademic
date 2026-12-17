@@ -1,7 +1,7 @@
 // Cria (ou refaz) a assinatura do aluno no Asaas e devolve o link da primeira cobrança.
 // O aluno escolhe Pix, boleto ou cartão na própria página do Asaas.
 // Se ainda está no teste grátis, a primeira cobrança vence no fim do teste.
-import { CORS, PRICES, admin, asaas, json, todayBR, userFromRequest, type Cycle } from '../_shared/asaas.ts';
+import { ASAAS_CYCLE, CORS, CYCLE_LABEL, admin, asaas, isCycle, isFounderWindow, json, priceFor, todayBR, userFromRequest } from '../_shared/asaas.ts';
 
 const onlyDigits = (s: unknown) => String(s ?? '').replace(/\D/g, '');
 
@@ -13,8 +13,8 @@ Deno.serve(async (req) => {
   if (!user) return json({ error: 'not_signed_in' }, 401);
 
   const body = await req.json().catch(() => ({}));
-  const cycle = body?.cycle as Cycle;
-  if (cycle !== 'monthly' && cycle !== 'yearly') return json({ error: 'invalid_cycle' }, 400);
+  const cycle = body?.cycle;
+  if (!isCycle(cycle)) return json({ error: 'invalid_cycle' }, 400);
   const name = String(body?.name ?? '').trim().slice(0, 120);
   const cpfCnpj = onlyDigits(body?.cpfCnpj);
   if (name.length < 3) return json({ error: 'invalid_name' }, 400);
@@ -53,15 +53,18 @@ Deno.serve(async (req) => {
       iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) : '';
     const nextDueDate = [today, dayBR(ent?.trial_ends_at), dayBR(ent?.current_period_end)].sort().pop()!;
 
+    // O preço é decidido aqui no servidor (fundador até 28/02/2027), nunca pelo aparelho
+    const founder = isFounderWindow();
+    const value = priceFor(cycle);
     const sub = await asaas('/subscriptions', {
       method: 'POST',
       body: {
         customer: customerId,
         billingType: 'UNDEFINED',
-        value: PRICES[cycle],
+        value,
         nextDueDate,
-        cycle: cycle === 'yearly' ? 'YEARLY' : 'MONTHLY',
-        description: `MedAcademic Pro (${cycle === 'yearly' ? 'anual' : 'mensal'})`,
+        cycle: ASAAS_CYCLE[cycle],
+        description: `MedAcademic Pro (${CYCLE_LABEL[cycle]}${founder ? ', preço de fundador' : ''})`,
         externalReference: user.id,
       },
     });
@@ -75,6 +78,7 @@ Deno.serve(async (req) => {
       provider_customer_id: customerId,
       provider_subscription_id: sub.id,
       billing_cycle: cycle,
+      billing_price: value,
       // Período já pago ainda valendo (ex.: cancelou e voltou): segue ativa até a próxima cobrança
       status:
         ent?.status === 'active' || (ent?.current_period_end && new Date(ent.current_period_end) > new Date())
