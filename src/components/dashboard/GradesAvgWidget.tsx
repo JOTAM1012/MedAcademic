@@ -6,10 +6,15 @@ import { areaOfSubject, rangeFor, type PeriodFilter } from '../../data/dashboard
 import { formatDM } from '../../data/blockReview';
 import { examDisplayTitle } from '../../data/planning';
 import { CountUp } from '../shared/CountUp';
-import { BigNumber, Details, LinkButton, StatBody, StatLabel, StatNote, Unit, WidgetCard } from './ui';
+import { BigNumber, Details, LinkButton, PeriodSelect, StatBody, StatLabel, StatNote, Unit, WidgetCard } from './ui';
 import { fmtPct, goalTone, plural } from './dashboardData';
 
-export const GradesAvgWidget: React.FC<{ period: PeriodFilter; periodLabel: string; area: string }> = ({ period, periodLabel, area }) => {
+export const GradesAvgWidget: React.FC<{ period: PeriodFilter; onPeriodChange: (p: PeriodFilter) => void; periodLabel: string; area: string }> = ({
+  period,
+  onPeriodChange,
+  periodLabel,
+  area,
+}) => {
   const { exams, subjects, currentSemester, userProfile, setCurrentTab } = useApp();
   const goal = userProfile.goalExamPct ?? 70;
 
@@ -32,9 +37,12 @@ export const GradesAvgWidget: React.FC<{ period: PeriodFilter; periodLabel: stri
       icon={Award}
       color="#2e9e78"
       action={
-        <LinkButton id="dash-grades-open" compact onClick={() => setCurrentTab('semester')}>
-          Ver semestre
-        </LinkButton>
+        <span className="flex items-center gap-1">
+          <PeriodSelect id="dash-grades-period" value={period} onChange={onPeriodChange} />
+          <LinkButton id="dash-grades-open" iconOnly onClick={() => setCurrentTab('semester')}>
+            Ver semestre
+          </LinkButton>
+        </span>
       }
     >
       <StatBody>

@@ -4,6 +4,7 @@ import React, { useId, useState } from 'react';
 import { ArrowRight, ChevronDown, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import type { GroupMode } from './dashboardData';
 import { useGrowFromZero } from '../shared/CountUp';
+import { PERIOD_OPTIONS, type PeriodFilter } from '../../data/dashboardMetrics';
 import Segmented from '../shared/Segmented';
 
 export const WidgetCard: React.FC<{
@@ -32,17 +33,18 @@ export const WidgetCard: React.FC<{
   </section>
 );
 
-/** Link do cabeçalho. `compact`: no tablet/desktop mostra só a seta (o texto fica para leitores de tela) */
-export const LinkButton: React.FC<{ id?: string; onClick: () => void; compact?: boolean; children: React.ReactNode }> = ({ id, onClick, compact, children }) => (
+/** Link do cabeçalho. `compact`: no tablet/desktop mostra só a seta; `iconOnly`: só a seta sempre (o texto fica para leitores de tela) */
+export const LinkButton: React.FC<{ id?: string; onClick: () => void; compact?: boolean; iconOnly?: boolean; children: React.ReactNode }> = ({ id, onClick, compact, iconOnly, children }) => (
   <button
     type="button"
     id={id}
     onClick={onClick}
     className={`shrink-0 min-h-[40px] -my-1.5 -mr-2 px-2 rounded-xl text-xs font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/40 inline-flex items-center gap-1 ${
-      compact ? 'md:min-w-[40px] md:justify-center' : ''
+      iconOnly ? 'min-w-[40px] justify-center' : compact ? 'md:min-w-[40px] md:justify-center' : ''
     }`}
+    title={iconOnly && typeof children === 'string' ? children : undefined}
   >
-    <span className={compact ? 'md:sr-only' : ''}>{children}</span>
+    <span className={iconOnly ? 'sr-only' : compact ? 'md:sr-only' : ''}>{children}</span>
     <ArrowRight className="h-3.5 w-3.5" />
   </button>
 );
@@ -154,3 +156,20 @@ export const Details: React.FC<{ id: string; label?: string; children: React.Rea
     </div>
   );
 };
+
+/** Período do cartão (7 dias, 30 dias, semestre, sempre): fica no cabeçalho do cartão que ele muda */
+export const PeriodSelect: React.FC<{ id: string; value: PeriodFilter; onChange: (p: PeriodFilter) => void }> = ({ id, value, onChange }) => (
+  <select
+    id={id}
+    value={value}
+    onChange={(e) => onChange(e.target.value as PeriodFilter)}
+    aria-label="Período"
+    className="shrink-0 min-h-[32px] -my-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+  >
+    {PERIOD_OPTIONS.map((p) => (
+      <option key={p.id} value={p.id}>
+        {p.label}
+      </option>
+    ))}
+  </select>
+);

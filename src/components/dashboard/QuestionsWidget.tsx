@@ -5,13 +5,21 @@ import { ChevronDown, Target } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { areaOfSubject, rangeFor, type PeriodFilter } from '../../data/dashboardMetrics';
 import { CountUp } from '../shared/CountUp';
-import { Bar, BigNumber, Details, GroupToggle, LinkButton, StatBody, StatLabel, StatNote, Trend, Unit, WidgetCard, softBtn } from './ui';
+import { Bar, BigNumber, Details, GroupToggle, LinkButton, PeriodSelect, StatBody, StatLabel, StatNote, Trend, Unit, WidgetCard, softBtn } from './ui';
 import { GroupMode, fmtPct, goalBar, goalTone, groupSubjects, plural, slug, subjectOfLogFactory, sumLogs } from './dashboardData';
 
 const inRange = (d: string | undefined, start: string | null, end: string | null) => !!d && (!start || d >= start) && (!end || d <= end);
 
-export const QuestionsWidget: React.FC<{ period: PeriodFilter; periodLabel: string; area: string; mode: GroupMode; onModeChange: (m: GroupMode) => void }> = ({
+export const QuestionsWidget: React.FC<{
+  period: PeriodFilter;
+  onPeriodChange: (p: PeriodFilter) => void;
+  periodLabel: string;
+  area: string;
+  mode: GroupMode;
+  onModeChange: (m: GroupMode) => void;
+}> = ({
   period,
+  onPeriodChange,
   periodLabel,
   area,
   mode,
@@ -67,9 +75,12 @@ export const QuestionsWidget: React.FC<{ period: PeriodFilter; periodLabel: stri
       icon={Target}
       color="#2e9e78"
       action={
-        <LinkButton id="dash-questions-open" compact onClick={() => setCurrentTab('spaced_repetition')}>
-          Revisões
-        </LinkButton>
+        <span className="flex items-center gap-1">
+          <PeriodSelect id="dash-questions-period" value={period} onChange={onPeriodChange} />
+          <LinkButton id="dash-questions-open" iconOnly onClick={() => setCurrentTab('spaced_repetition')}>
+            Revisões
+          </LinkButton>
+        </span>
       }
     >
       <StatBody>

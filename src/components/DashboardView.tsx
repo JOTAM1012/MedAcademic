@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Crown, Sparkles, Plus, Stethoscope, HelpCircle, Pencil } from 'lucide-react';
+import { Crown, Sparkles, Plus, Stethoscope, HelpCircle, Pencil, LayoutGrid } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import Segmented from './shared/Segmented';
 import { OwnerName } from './OwnerName';
 import { useAccess } from '../context/AccessContext';
 import { CARTOON_AVATARS } from '../data/avatars';
@@ -28,6 +27,37 @@ import { loadChunk } from '../lib/loadChunk';
 
 // Concursos usa gráficos (biblioteca pesada): só baixa para quem ativou concursos
 const ContestsSummaryCard = lazy(() => loadChunk(() => import('./contests/ContestsSummaryCard')).then((m) => ({ default: m.ContestsSummaryCard })));
+
+/**
+ * No grid de 2 colunas (tablet e notebook), acha os cartões pequenos que ficariam sozinhos na linha
+ * (com um buraco ao lado) para eles ocuparem a linha toda. Imita o grid "dense" do CSS.
+ */
+const orphansIn2Cols = (sizes: BentoSize[]): Set<number> => {
+  const grid: Array<[number, number]> = []; // linha → [índice na coluna 0, na coluna 1] (-1 = vazio)
+  const cell = (r: number) => (grid[r] ||= [-1, -1]);
+  const place = (i: number, w: number, h: number) => {
+    for (let r = 0; ; r++) {
+      for (let c = 0; c + w <= 2; c++) {
+        let fits = true;
+        for (let dr = 0; dr < h && fits; dr++) for (let dc = 0; dc < w; dc++) if (cell(r + dr)[c + dc] !== -1) fits = false;
+        if (fits) {
+          for (let dr = 0; dr < h; dr++) for (let dc = 0; dc < w; dc++) cell(r + dr)[c + dc] = i;
+          return;
+        }
+      }
+    }
+  };
+  sizes.forEach((sz, i) => place(i, sz === 'wide' || sz === 'hero' ? 2 : 1, sz === 'tall' ? 2 : 1));
+  const out = new Set<number>();
+  grid.forEach(([a, b]) => {
+    if (a !== -1 && b === -1 && sizes[a] === 'stat') out.add(a);
+    if (b !== -1 && a === -1 && sizes[b] === 'stat') out.add(b);
+  });
+  return out;
+};
+
+// Cartões que só mostram algo depois que o aluno cadastra disciplinas
+const NEEDS_SUBJECTS: DashboardWidgetId[] = ['progress', 'questions', 'reviews', 'exams_upcoming', 'study_time', 'grades_avg'];
 
 // Filtros do painel (período e grande área): conveniência deste aparelho
 const FILTER_KEY = 'medacademic_dashboard_filters';
@@ -114,8 +144,8 @@ export const DashboardView: React.FC = () => {
     }
   }, [period, savedArea]);
   const periodLabel = period === 'all' ? 'desde o início' : period === 'semester' ? 'no semestre' : `últimos ${PERIOD_OPTIONS.find((p) => p.id === period)?.label}`;
-  const showPeriod = isShown('questions') || isShown('grades_avg');
   const showArea = areaOptions.length > 1 && studyPhase !== 'ciclo_basico' && (isShown('progress') || isShown('questions') || isShown('grades_avg'));
+  const setPeriod = (p: PeriodFilter) => setFilters((f) => ({ ...f, period: p }));
   const progressSubjects = area === 'all' ? semesterSubjects : semesterSubjects.filter((s) => areaOfSubject(s).id === area);
 
   const progressMode = resolveGroupMode(prefs?.progressGroup, studyPhase, semesterSubjects);
@@ -133,7 +163,7 @@ export const DashboardView: React.FC = () => {
       case 'progress':
         return <ProgressWidget subjects={progressSubjects} mode={progressMode} onModeChange={setMode('progressGroup')} areaFiltered={area !== 'all'} />;
       case 'questions':
-        return <QuestionsWidget period={period} periodLabel={periodLabel} area={area} mode={questionsMode} onModeChange={setMode('questionsGroup')} />;
+        return <QuestionsWidget period={period} onPeriodChange={setPeriod} periodLabel={periodLabel} area={area} mode={questionsMode} onModeChange={setMode('questionsGroup')} />;
       case 'reviews':
         return <ReviewsWidget />;
       case 'exams_upcoming':
@@ -141,7 +171,7 @@ export const DashboardView: React.FC = () => {
       case 'study_time':
         return <StudyTimeWidget />;
       case 'grades_avg':
-        return <GradesAvgWidget period={period} periodLabel={periodLabel} area={area} />;
+        return <GradesAvgWidget period={period} onPeriodChange={setPeriod} periodLabel={periodLabel} area={area} />;
       case 'concursos':
         return contestsActive ? (
           <Suspense fallback={null}>
@@ -156,17 +186,53 @@ export const DashboardView: React.FC = () => {
   // Blocos do grid: os cartões escolhidos (na ordem do usuário) + o resumo da semana como bloco largo,
   // logo depois do plano de hoje (ou no começo, se o plano estiver escondido)
   // Visual novo: o plano de hoje sai do grid e vira o "Agora" grande no topo
-  const heroPlan = isShown('plan') && !editing;
+  // Com os "Primeiros passos" na tela, eles são a única chamada do topo (o "Agora" volta quando terminam ou são escondidos)
+  const isNew = subjects.length === 0;
+  const heroPlan = isShown('plan') && !editing && !firstStepsOn;
   const tiles: Array<{ key: string; size: BentoSize; node: React.ReactNode }> = [];
+  // Sem disciplinas, os cartões de números ficariam vazios: viram um aviso só
+  const hideEmpty = isNew && !editing;
+  let emptyHidden = false;
   shown.forEach((w) => {
-    if (heroPlan && w.id === 'plan') return;
+    if (w.id === 'plan' && (heroPlan || (firstStepsOn && !editing))) return;
+    if (hideEmpty && NEEDS_SUBJECTS.includes(w.id)) {
+      emptyHidden = true;
+      return;
+    }
     const node = renderWidget(w.id);
     if (node) tiles.push({ key: w.id, size: WIDGETS[w.id].size, node });
   });
+  if (emptyHidden) {
+    tiles.push({
+      key: 'empty',
+      size: 'stat',
+      node: (
+        <section className="bento-card h-full min-w-0 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 p-4 md:p-5 flex flex-col justify-center gap-3">
+          <span className="h-9 w-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 grid place-items-center">
+            <LayoutGrid className="h-[18px] w-[18px]" />
+          </span>
+          <p className="text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
+            Cadastre suas disciplinas e aqui aparecem o progresso, as revisões, os acertos em questões e as próximas provas.
+          </p>
+          <button
+            type="button"
+            id="dash-empty-subjects-btn"
+            onClick={() => setCurrentTab('structure')}
+            className="self-start min-h-[40px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5"
+          >
+            <Plus className="h-4 w-4" />
+            Cadastrar disciplina
+          </button>
+        </section>
+      ),
+    });
+  }
   if (subjects.length > 0 && !editing) {
     const planAt = tiles.findIndex((t) => t.key === 'plan');
     tiles.splice(planAt + 1, 0, { key: 'week', size: 'wide', node: <WeekSummaryCard /> });
   }
+  // Cartão pequeno sozinho na linha (2 colunas): ocupa a linha toda, sem buraco ao lado
+  const orphans = orphansIn2Cols(tiles.map((t) => t.size));
 
 
   return (
@@ -274,15 +340,6 @@ export const DashboardView: React.FC = () => {
       {/* ---------- Filtros + lápis ---------- */}
       <div id="dash-toolbar" className="flex flex-wrap items-center justify-between gap-2">
         <div id="dash-filters" className="flex flex-wrap items-center gap-2 min-w-0">
-          {showPeriod && (
-            <Segmented
-              ariaLabel="Período"
-              options={PERIOD_OPTIONS}
-              value={period}
-              onChange={(id) => setFilters((f) => ({ ...f, period: id }))}
-              idFor={(id) => `dash-period-${id}`}
-            />
-          )}
           {showArea && (
             <select
               id="dash-area"
@@ -300,11 +357,11 @@ export const DashboardView: React.FC = () => {
               ))}
             </select>
           )}
-          {(period !== '30d' || area !== 'all') && (showPeriod || showArea) && (
+          {area !== 'all' && showArea && (
             <button
               type="button"
               id="dash-filters-clear"
-              onClick={() => setFilters({ period: '30d', area: 'all' })}
+              onClick={() => setFilters((f) => ({ ...f, area: 'all' }))}
               className="min-h-[40px] px-2 rounded-xl text-[11px] font-bold text-slate-400 dark:text-slate-500 hover:text-sky-600 dark:hover:text-sky-400"
             >
               Limpar
@@ -359,7 +416,7 @@ export const DashboardView: React.FC = () => {
               key={t.key}
               id={`dash-widget-${t.key}`}
               data-bento={t.size}
-              className={`bento-tile min-w-0 ${BENTO_SPAN[t.size]}`}
+              className={`bento-tile min-w-0 ${BENTO_SPAN[t.size]}${orphans.has(i) ? ' md:col-span-2 xl:col-span-1' : ''}`}
               style={{ '--bento-i': Math.min(i, 8) } as React.CSSProperties}
             >
               {t.node}

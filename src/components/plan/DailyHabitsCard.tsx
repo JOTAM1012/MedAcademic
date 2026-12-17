@@ -17,7 +17,7 @@ interface DailyHabitsCardProps {
 }
 
 export const DailyHabitsCard: React.FC<DailyHabitsCardProps> = ({ date, compact, collapsible, defaultOpen = true, className = '' }) => {
-  const { toggleHabit, openPlannerToday, showNotification } = useApp();
+  const { toggleHabit, openPlannerToday } = useApp();
   const d = date || todayYMD();
   const { auto, checked } = useDailyHabits(d);
   const [open, setOpen] = useState(defaultOpen);
@@ -52,38 +52,39 @@ export const DailyHabitsCard: React.FC<DailyHabitsCardProps> = ({ date, compact,
             Ver no Planner →
           </button>
         </div>
-        <div className="grid grid-cols-7 gap-1.5">
+        <ul className="space-y-1">
           {DAILY_HABITS.map((h) => {
             const on = checked.has(h.id);
             return (
-              <button
-                key={h.id}
-                type="button"
-                id={`habit-dot-${h.id}`}
-                onClick={() => {
-                  toggle(h.id);
-                  // Só emojis na fileira: o aviso diz qual hábito mudou
-                  showNotification(on ? `Desmarcado: ${h.label}` : `✓ ${h.label}`, on ? 'info' : 'success');
-                }}
-                title={`${h.label}${auto.has(h.id) ? ' (o site marcou)' : ''}`}
-                aria-label={h.label}
-                aria-pressed={on}
-                className={`relative min-h-[40px] aspect-square max-h-14 rounded-xl border flex items-center justify-center text-base transition-all ${
-                  on
-                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/40'
-                    : 'bg-slate-50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 grayscale opacity-70 hover:opacity-100'
-                }`}
-              >
-                <span aria-hidden>{h.emoji}</span>
-                {on && (
-                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow">
-                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
+              <li key={h.id}>
+                <button
+                  type="button"
+                  id={`habit-dot-${h.id}`}
+                  onClick={() => toggle(h.id)}
+                  title={`${h.label}${auto.has(h.id) ? ' (o site marcou)' : ''}`}
+                  aria-pressed={on}
+                  className={`w-full min-h-[40px] flex items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-left transition-colors ${
+                    on
+                      ? 'bg-emerald-50/70 dark:bg-emerald-500/[0.07] border-emerald-200 dark:border-emerald-500/25'
+                      : 'bg-slate-50 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`h-5 w-5 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors ${
+                      on ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600'
+                    }`}
+                  >
+                    {on && <Check className="h-3 w-3" strokeWidth={3} />}
                   </span>
-                )}
-              </button>
+                  <span className="text-sm leading-none shrink-0" aria-hidden>
+                    {h.emoji}
+                  </span>
+                  <span className={`min-w-0 flex-1 truncate text-xs font-bold ${on ? 'text-slate-500 dark:text-slate-400' : 'text-slate-800 dark:text-slate-100'}`}>{h.label}</span>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
     );
   }
