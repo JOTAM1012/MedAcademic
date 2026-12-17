@@ -959,11 +959,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
 
   return (
     <div className="space-y-5 pb-16 max-w-full">
-      {/* Top Header & Navigation Bar */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl relative overflow-hidden">
-        {/* Subtle Background Glow */}
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 -mb-8 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Topo do Planner: título e navegação, sem caixa (visual calmo, igual às outras telas) */}
+      <div id="planner-header" className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 sm:gap-4 relative">
 
         <div className="relative z-10 min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap">

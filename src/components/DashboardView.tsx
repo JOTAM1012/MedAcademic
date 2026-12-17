@@ -174,10 +174,10 @@ export const DashboardView: React.FC = () => {
       <InstallAppBanner />
       {/* Primeiros passos (sem disciplinas) */}
       {subjects.length === 0 && (
-        <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div id="dash-greeting-new">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-800 ring-1 ring-inset ring-sky-300/40 dark:ring-sky-400/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-800 ring-1 ring-inset ring-sky-300/40 dark:ring-sky-400/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
                 <Stethoscope className="w-6 h-6" />
               </div>
               <div>

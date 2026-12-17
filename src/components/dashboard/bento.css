@@ -95,3 +95,17 @@
     border-top-color: color-mix(in srgb, var(--brand) 45%, transparent) !important;
   }
 }
+
+/* Celular: topo do painel mais leve (aviso de instalar sem caixa cheia, "Agora" mais justo) */
+@media (max-width: 767px) {
+  #tour-dashboard { row-gap: 1rem; }
+  #tour-dashboard > * + * { margin-top: 1rem !important; }
+  #tour-dashboard #install-app-banner {
+    background: transparent !important;
+    border-color: color-mix(in srgb, var(--border) 70%, transparent) !important;
+    padding: 0.5rem 0.625rem;
+  }
+  #tour-dashboard #install-app-banner img { width: 2rem; height: 2rem; }
+  .dash-hero #today-now-card { border-radius: 22px; }
+  .dash-hero #today-now-card #today-now-title { font-size: 1.25rem; }
+}
