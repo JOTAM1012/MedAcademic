@@ -27,6 +27,7 @@ import { CARTOON_AVATARS } from '../data/avatars';
 import { daysBetween } from '../data/blockReview';
 import { daysUntil, periodProgress, semesterBounds } from '../data/academicCalendar';
 import { todayYMD, useDayPlan, useDueReviewCount } from '../hooks/useStudyPlan';
+import { TrialSidebarCard } from './billing/TrialStatus';
 
 interface SidebarProps {
   isMobileOpen: boolean;
@@ -223,6 +224,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
             })
           )}
         </nav>
+
+        {/* Teste grátis / só leitura (abre Planos) */}
+        {isExpanded && (
+          <div className="mt-auto flex flex-col">
+            <TrialSidebarCard onNavigate={() => setIsMobileOpen(false)} />
+          </div>
+        )}
 
         {/* Semestre atual (abre a aba Semestre) */}
         {semBounds &&

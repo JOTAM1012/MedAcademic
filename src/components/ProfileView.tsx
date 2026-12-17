@@ -79,6 +79,7 @@ export const ProfileView: React.FC = () => {
     studyPhase,
     contestsActive,
     studyMethod,
+    setCurrentTab,
   } = useApp();
 
   const access = useAccess();
@@ -383,6 +384,16 @@ export const ProfileView: React.FC = () => {
         </div>
         {!isEditing ? (
           <div className="flex flex-wrap items-center gap-2">
+            {!access.isAdmin && !access.lifetime && (
+              <button
+                id="profile-plans-btn"
+                type="button"
+                onClick={() => setCurrentTab('plans')}
+                className="shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer"
+              >
+                <span>Assinatura</span>
+              </button>
+            )}
             <button
               onClick={() => setIsEditingProfileSetup(true)}
               className="shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"

@@ -33,6 +33,7 @@ import { TabHelpBar } from './components/TabHelp';
 import { NotificationToast } from './components/shared/NotificationToast';
 import { userLocalKey, writeLocal } from './components/plan/planShared';
 import { AuthModal } from './components/modals/AuthModal';
+import { TrialBanner } from './components/billing/TrialStatus';
 import { useWideLayout } from './hooks/useWideLayout';
 import { SetupWizard } from './components/onboarding/SetupWizard';
 import { usePendingRoutine } from './components/onboarding/routineSetup';
@@ -52,6 +53,7 @@ const VIEW_LOADERS = {
   ChecklistView: () => import('./components/ChecklistView'),
   PersonalStudiesView: () => import('./components/PersonalStudiesView'),
   OwnerPanelView: () => import('./components/OwnerPanelView'),
+  PlansView: () => import('./components/billing/PlansView'),
 };
 const AcademicStructureView = lazy(() => loadChunk(VIEW_LOADERS.AcademicStructureView).then((m) => ({ default: m.AcademicStructureView })));
 const SpacedRepetitionView = lazy(() => loadChunk(VIEW_LOADERS.SpacedRepetitionView).then((m) => ({ default: m.SpacedRepetitionView })));
@@ -63,6 +65,7 @@ const CustomizeView = lazy(() => loadChunk(VIEW_LOADERS.CustomizeView).then((m) 
 const ChecklistView = lazy(() => loadChunk(VIEW_LOADERS.ChecklistView).then((m) => ({ default: m.ChecklistView })));
 const PersonalStudiesView = lazy(() => loadChunk(VIEW_LOADERS.PersonalStudiesView).then((m) => ({ default: m.PersonalStudiesView })));
 const OwnerPanelView = lazy(() => loadChunk(VIEW_LOADERS.OwnerPanelView).then((m) => ({ default: m.OwnerPanelView })));
+const PlansView = lazy(() => loadChunk(VIEW_LOADERS.PlansView).then((m) => ({ default: m.PlansView })));
 // Cadastro e montagem do perfil: só quem está criando conta precisa
 const ProfileCreationPage = lazy(() => loadChunk(() => import('./components/ProfileCreationPage')).then((m) => ({ default: m.ProfileCreationPage })));
 // Painel do Dono fica de fora: só o Dono usa
@@ -414,6 +417,8 @@ const AppContent: React.FC = () => {
         );
       case 'admin':
         return <OwnerPanelView />;
+      case 'plans':
+        return <PlansView />;
       // O Histórico agora fica dentro do Perfil
       case 'customize':
         return <CustomizeView />;
@@ -458,6 +463,7 @@ const AppContent: React.FC = () => {
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               className="w-full"
             >
+              <TrialBanner />
               <AnnouncementBanner />
               <TabHelpBar tab={currentTab} />
               <Suspense fallback={<ViewFallback />}>{renderActiveView()}</Suspense>

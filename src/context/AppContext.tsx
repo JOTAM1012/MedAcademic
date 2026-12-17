@@ -97,6 +97,7 @@ import {
 } from '../mockData';
 
 import { useAuth, isLocalOnly } from './AuthContext';
+import { useAccess } from './AccessContext';
 import { getIDBData, setIDBData } from '../lib/indexedDB';
 import { STORAGE_FULL_EVENT } from '../lib/storageSafety';
 import { compactQuestionLogs, compactStudySessions } from '../data/historyCompaction';
@@ -1402,6 +1403,62 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const pullRef = useRef(pullIfCloudNewer);
   pullRef.current = pullIfCloudNewer;
 
+  // ---------- Só leitura (teste grátis acabou e não há assinatura) ----------
+  // O aluno vê tudo, mas qualquer mudança volta atrás na hora, com um aviso para assinar.
+  // O servidor também recusa gravar (supabase/billing.sql); aqui é para a tela não mentir.
+  const { isPremium } = useAccess();
+  const readOnly = !isPremium;
+  const readOnlyRef = useRef(readOnly);
+  readOnlyRef.current = readOnly;
+  const readOnlySnapRef = useRef<{ state: any; key: string } | null>(null);
+  const readOnlyWarnAtRef = useRef(0);
+  const stateKey = (st: any) => JSON.stringify({ ...st, updatedAt: 0 });
+  useEffect(() => {
+    if (!readOnly || !activeUserId || !isInitialLoadComplete) {
+      readOnlySnapRef.current = null;
+      return;
+    }
+    const now = latestCloudStateRef.current();
+    // Ainda lendo a nuvem, ou o que mudou veio da nuvem/cache: vira a nova referência
+    if (!readOnlySnapRef.current || applyingCloudRef.current || (cloudUserId && !cloudCheckedRef.current)) {
+      readOnlySnapRef.current = { state: now, key: stateKey(now) };
+      // Marca consumida aqui (em só leitura o envio à nuvem não roda, e sem nuvem ninguém mais a limpa)
+      applyingCloudRef.current = false;
+      return;
+    }
+    if (stateKey(now) === readOnlySnapRef.current.key) return;
+    applyingCloudRef.current = true;
+    applyCloudRef.current?.(readOnlySnapRef.current.state, true);
+    if (Date.now() - readOnlyWarnAtRef.current > 3000) {
+      readOnlyWarnAtRef.current = Date.now();
+      showNotificationRef.current('Seu teste grátis acabou. Você pode ver tudo, mas para registrar algo novo é preciso assinar.', 'warning', {
+        actionLabel: 'Ver planos',
+        onAction: () => setCurrentTab('plans'),
+        durationMs: 7000,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    readOnly,
+    activeUserId,
+    isInitialLoadComplete,
+    semesters,
+    subjects,
+    topics,
+    exams,
+    schedule,
+    achievements,
+    medRevisions,
+    userProfile,
+    studySessions,
+    pomodoroSettings,
+    checklist,
+    checklistBlocks,
+    topicBlocks,
+    questionLogs,
+    studyMethod,
+  ]);
+
   // Debounced Sync to Supabase on State Mutation
   useEffect(() => {
     if (!activeUserId || !cloudUserId || !isInitialLoadComplete) return;
@@ -1410,6 +1467,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // nem quando só pediram um novo envio)
     const onlyNonce = lastSyncNonceRef.current !== syncNonce;
     lastSyncNonceRef.current = syncNonce;
+    // Só leitura: nada é enviado (o servidor recusaria) e nada fica marcado como "não enviado"
+    if (readOnlyRef.current) {
+      applyingCloudRef.current = false;
+      return;
+    }
     if (applyingCloudRef.current) applyingCloudRef.current = false;
     else if (!onlyNonce) {
       editVersionRef.current += 1;
