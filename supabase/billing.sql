@@ -123,3 +123,15 @@ create policy "app_state_update_own" on public.app_state
 -- As funções de cobrança (Edge Functions) usam a chave de serviço: precisam ler e gravar aqui
 grant select, insert, update on public.entitlements to service_role;
 grant select, insert on public.billing_events to service_role;
+
+-- Até o lançamento da cobrança real, todo teste grátis vai pelo menos até 31/01/2027
+create or replace function public.start_trial_for_new_user()
+returns trigger language plpgsql security definer set search_path to ''
+as $function$
+begin
+  insert into public.entitlements (user_id, plan, status, trial_ends_at)
+  values (new.id, 'trial', 'trialing', greatest(now() + interval '7 days', timestamptz '2027-02-01 02:59:59+00'))
+  on conflict (user_id) do nothing;
+  return new;
+end $function$;
+revoke execute on function public.start_trial_for_new_user() from public, anon, authenticated;
