@@ -40,14 +40,15 @@ revoke all on public.billing_events from anon, authenticated;
 -- Sem políticas: só a chave de serviço (funções do servidor) lê e grava.
 
 -- ---------- Quem tem acesso completo ----------
-create or replace function public.has_premium(p_uid uuid)
+-- Sem parâmetro: cada um só consegue saber do próprio acesso
+create or replace function public.has_premium()
 returns boolean language sql stable security definer set search_path = ''
 as $$
   select
-    exists (select 1 from public.app_admins a where a.user_id = p_uid)
+    exists (select 1 from public.app_admins a where a.user_id = (select auth.uid()))
     or exists (
       select 1 from public.entitlements e
-      where e.user_id = p_uid
+      where e.user_id = (select auth.uid())
         and (
           e.lifetime
           or (e.expires_at is not null and e.expires_at > now())                       -- acesso dado à mão
@@ -58,8 +59,8 @@ as $$
         )
     )
 $$;
-revoke execute on function public.has_premium(uuid) from public, anon;
-grant execute on function public.has_premium(uuid) to authenticated;
+revoke execute on function public.has_premium() from public, anon;
+grant execute on function public.has_premium() to authenticated;
 
 -- ---------- Teste grátis automático no cadastro ----------
 create or replace function public.start_trial_for_new_user()
@@ -70,7 +71,8 @@ begin
   values (new.id, 'trial', 'trialing', now() + interval '7 days')
   on conflict (user_id) do nothing;
   return new;
-end $$;
+end $;
+revoke execute on function public.start_trial_for_new_user() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created_trial on auth.users;
 create trigger on_auth_user_created_trial
@@ -93,7 +95,7 @@ as $$
     'block_reason', (select s.reason from public.account_status s where s.user_id = (select auth.uid()) and s.blocked),
     'plan', coalesce(e.plan, 'free'),
     'lifetime', coalesce(e.lifetime, false),
-    'is_premium', public.has_premium((select auth.uid())),
+    'is_premium', public.has_premium(),
     'status', e.status,
     'trial_ends_at', e.trial_ends_at,
     'billing_cycle', e.billing_cycle,
@@ -110,10 +112,10 @@ $$;
 drop policy if exists "app_state_insert_own" on public.app_state;
 create policy "app_state_insert_own" on public.app_state
   for insert to authenticated
-  with check ((select auth.uid()) = user_id and not public.is_blocked() and public.has_premium((select auth.uid())));
+  with check ((select auth.uid()) = user_id and not public.is_blocked() and public.has_premium());
 
 drop policy if exists "app_state_update_own" on public.app_state;
 create policy "app_state_update_own" on public.app_state
   for update to authenticated
   using ((select auth.uid()) = user_id and not public.is_blocked())
-  with check ((select auth.uid()) = user_id and not public.is_blocked() and public.has_premium((select auth.uid())));
+  with check ((select auth.uid()) = user_id and not public.is_blocked() and public.has_premium());
