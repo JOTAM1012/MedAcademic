@@ -114,7 +114,9 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ open, onClose,
   const items = useMemo(() => splitLines(itemsText), [itemsText]);
   const info = PROJECT_KINDS[kind];
   const cleanTitle = title.trim();
-  const canSave = cleanTitle.length > 0 && cleanTitle !== 'Curso de' && cleanTitle !== 'Livro:';
+  // só o começo do nome ("Faculdade:", "Curso de", "Livro:") não vale: pede para completar
+  const bareTitle = /^(faculdade:?|curso( de)?|livro:?)$/i.test(cleanTitle);
+  const canSave = cleanTitle.length > 0 && !bareTitle;
 
   if (!open) return null;
 
@@ -320,11 +322,16 @@ export const NewProjectModal: React.FC<NewProjectModalProps> = ({ open, onClose,
                     setTitle(e.target.value);
                     setTouchedTitle(true);
                   }}
-                  placeholder={kind === 'curso' ? 'Ex.: Curso de ECG' : kind === 'leitura' ? 'Ex.: Livro: Guyton' : 'Dê um nome curto'}
+                  placeholder={kind === 'faculdade' ? 'Faculdade: qual matéria?' : kind === 'curso' ? 'Ex.: Curso de ECG' : kind === 'leitura' ? 'Ex.: Livro: Guyton' : 'Dê um nome curto'}
                   maxLength={60}
                   className={inputCls}
                 />
               </div>
+              {bareTitle && (
+                <p id="personal-title-hint" className="mt-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                  Complete o nome. Ex.: {kind === 'curso' ? 'Curso de ECG' : kind === 'leitura' ? 'Livro: Guyton' : 'Faculdade: Farmacologia'}.
+                </p>
+              )}
               {showLook && (
                 <div className="mt-2 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
                   <div className="flex flex-wrap gap-1">

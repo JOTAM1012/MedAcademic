@@ -201,6 +201,15 @@ export const TAB_HELP: Record<string, TabHelp> = {
         title: 'Provas de concurso e provas anteriores',
         steps: ['Registre as provas que fez fora da faculdade e a nota.', 'Guarde provas anteriores para refazer depois.'],
       },
+      {
+        emoji: '🛡️',
+        title: 'No plano do dia',
+        steps: [
+          'A faculdade vem primeiro no plano do dia.',
+          'Mesmo assim, 1 bloco do estudo pessoal fica protegido nos dias que você escolheu.',
+          'Em semana pesada (plantão, prova, dias cheios), a meta é ajustada sozinha, sem cobrança.',
+        ],
+      },
     ],
   },
   stopwatch: {

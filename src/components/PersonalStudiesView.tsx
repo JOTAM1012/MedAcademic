@@ -1,7 +1,7 @@
 // Aba "Estudos pessoais": projetos do aluno fora da grade (residência, liga, idioma, curso, leitura, pesquisa),
 // com metas pequenas por semana e o mesmo método (recuperação ativa + revisões espaçadas).
 import React, { useMemo, useState } from 'react';
-import { Archive, ChevronDown, Lightbulb, Plus, ShieldCheck, Sparkles, Target } from 'lucide-react';
+import { Archive, ChevronDown, Lightbulb, Plus, Sparkles, Target } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { PersonalProject } from '../types';
 import { PHASE_INFO, PROJECT_KINDS, projectWeekPomodoros, weekStart } from '../data/studyMethod';
@@ -10,7 +10,7 @@ import { todayYMD, useWeekLoad } from '../hooks/useStudyPlan';
 import { NewProjectModal } from './personal/NewProjectModal';
 import { ProjectCard } from './personal/ProjectCard';
 import { ProjectReviews, upcomingProjectReviews } from './personal/ProjectReviews';
-import { SUGGESTED_PRESETS, doneToBlocks, effectiveGoal, fmtMinutes, goalToBlocks, unitsToMinutes, type ProjectPreset } from './personal/shared';
+import { SUGGESTED_PRESETS, doneToBlocks, effectiveGoal, goalToBlocks, unitsToMinutes, type ProjectPreset } from './personal/shared';
 import { EmptyState } from './shared/EmptyState';
 
 const PHASE_TIP: Record<string, string> = {
@@ -77,19 +77,24 @@ export const PersonalStudiesView: React.FC = () => {
   return (
     <div id="personal-studies-view" className="tab-root space-y-5 pb-12 max-w-6xl mx-auto">
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div className="flex flex-row items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">Estudos pessoais</h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Seus projetos fora da grade, com metas pequenas por semana.</p>
         </div>
-        <button
-          id="personal-new-btn"
-          type="button"
-          onClick={() => openNew()}
-          className="h-11 px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-xs shrink-0"
-        >
-          <Plus className="h-4 w-4" /> Novo estudo pessoal
-        </button>
+        {/* tela vazia: o botão fica só no centro ("Criar estudo pessoal") */}
+        {active.length > 0 && (
+          <button
+            id="personal-new-btn"
+            type="button"
+            onClick={() => openNew()}
+            aria-label="Novo estudo pessoal"
+            className="h-11 px-3.5 sm:px-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-xs shrink-0"
+          >
+            <Plus className="h-4 w-4" /> <span className="sm:hidden">Novo</span>
+            <span className="hidden sm:inline">Novo estudo pessoal</span>
+          </button>
+        )}
       </div>
 
       {active.length === 0 ? (
@@ -159,17 +164,14 @@ export const PersonalStudiesView: React.FC = () => {
         /* Resumo da semana */
         <section id="personal-week-summary" className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Esta semana</div>
-              <div className="mt-0.5 flex items-baseline gap-1.5">
-                <span className="text-3xl font-black text-slate-900 dark:text-white leading-none">{totalDoneBlocks}</span>
-                <span className="text-sm font-bold text-slate-400">/ {totalTargetBlocks} blocos de {focus} min</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                ≈ {fmtMinutes(unitsToMinutes(totalDone))} de foco
-                {itemsThisWeek > 0 && ` · ${itemsThisWeek} ${itemsThisWeek === 1 ? 'item concluído' : 'itens concluídos'}`}
-              </div>
-            </div>
+            {/* resumo em uma linha: o cartão de cada estudo já mostra o detalhe */}
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 mr-1.5">Esta semana</span>
+              <strong className="text-slate-900 dark:text-white">
+                {totalDoneBlocks} de {totalTargetBlocks} {totalTargetBlocks === 1 ? 'bloco' : 'blocos'}
+              </strong>
+              {itemsThisWeek > 0 && ` · ${itemsThisWeek} ${itemsThisWeek === 1 ? 'item concluído' : 'itens concluídos'}`}
+            </p>
             {heavyWeek && totalTargetBlocks < totalGoalBlocks && (
               <span className="rounded-full px-2.5 py-1 text-[11px] font-bold bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300" title={`Meta normal: ${totalGoalBlocks} blocos`}>
                 Semana pesada: meta ajustada
@@ -185,7 +187,8 @@ export const PersonalStudiesView: React.FC = () => {
             <div className="h-full rounded-full bg-slate-900 dark:bg-slate-100 transition-all duration-700" style={{ width: `${pct}%` }} />
           </div>
 
-          {todayProjects.length > 0 && (
+          {/* com um estudo só, o "Hoje é dia" já está no cartão */}
+          {todayProjects.length > 0 && active.length > 1 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">Hoje é dia de:</span>
               {todayProjects.map((p) => (
@@ -201,20 +204,7 @@ export const PersonalStudiesView: React.FC = () => {
               ))}
             </div>
           )}
-
-          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-            <p id="personal-phase-tip" className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
-              <Lightbulb className="h-3.5 w-3.5 mt-0.5 shrink-0" style={{ color: phase.color }} />
-              <span className="min-w-0">
-                <span aria-hidden="true">{phase.emoji} </span>
-                {phaseTip}
-              </span>
-            </p>
-            <p className="flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <ShieldCheck className="h-3.5 w-3.5 mt-0.5 shrink-0 text-emerald-500" />
-              <span className="min-w-0">A faculdade vem primeiro no plano do dia, mas 1 bloco do estudo pessoal fica protegido nos dias que você escolheu.</span>
-            </p>
-          </div>
+          {/* as dicas fixas foram para a Ajuda (e continuam na tela vazia) */}
         </section>
       )}
 

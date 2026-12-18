@@ -30,7 +30,8 @@ export const SUGGESTED_PRESETS: ProjectPreset[] = [
 export const suggestedTitle = (kind: PersonalProjectKind, targetExam?: string) => {
   switch (kind) {
     case 'faculdade':
-      return 'Faculdade: ';
+      // nome vazio: o campo mostra o exemplo e o aluno completa (sem 'Faculdade:' solto)
+      return '';
     case 'residencia':
       return targetExam?.trim() ? `Residência · ${targetExam.trim()}` : 'Preparação para a residência';
     case 'liga':
@@ -38,9 +39,9 @@ export const suggestedTitle = (kind: PersonalProjectKind, targetExam?: string) =
     case 'idioma':
       return 'Inglês médico';
     case 'curso':
-      return 'Curso de ';
+      return '';
     case 'leitura':
-      return 'Livro: ';
+      return '';
     case 'pesquisa':
       return 'Meu artigo';
     default:
