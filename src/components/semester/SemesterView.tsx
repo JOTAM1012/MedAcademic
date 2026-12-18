@@ -100,6 +100,7 @@ export const SemesterView: React.FC = () => {
           onOpenActivity={(item, date) => setSheet({ item, date })}
           onOpenExam={openExam}
           onAddOnDate={(date) => setAddOn(date)}
+          onAddActivity={() => setScheduleModal({ open: true, item: null })}
         />
       </section>
 

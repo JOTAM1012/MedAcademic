@@ -283,8 +283,8 @@ export const SemesterStatusCard: React.FC<SemesterStatusCardProps> = ({ compact 
             <GraduationCap className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-black text-slate-900 dark:text-white truncate">
-              {currentSemester.name} <span className="text-sky-600 dark:text-sky-400">· {bounds.code}</span>
+            <p className="text-sm font-black text-slate-900 dark:text-white leading-snug break-words">
+              {currentSemester.name} <span className="whitespace-nowrap text-sky-600 dark:text-sky-400">· {bounds.code}</span>
             </p>
             <p className="text-[11px] text-slate-500">
               {formatDM(bounds.start)} a {formatDM(bounds.end)}

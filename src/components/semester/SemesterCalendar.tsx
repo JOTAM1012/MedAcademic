@@ -16,6 +16,8 @@ const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:
 
 // Grade de horas da semana (telas grandes)
 const HOUR_PX = 44; // altura de 1 hora
+/** Prova sempre em rosa (igual a "Avaliação" no Planner); o tipo (Escrita, OSCE...) aparece escrito */
+const EXAM_COLOR = '#f43f5e';
 const MIN_CARD_PX = 30; // altura mínima do cartão: o título continua legível
 const PX_PER_MIN = HOUR_PX / 60;
 const MIN_VISUAL_MIN = Math.ceil(MIN_CARD_PX / PX_PER_MIN); // minutos que o cartão mínimo ocupa na tela
@@ -90,6 +92,8 @@ interface SemesterCalendarProps {
   onOpenActivity: (sc: ScheduleClass, date: string) => void;
   onOpenExam: (exam: Exam) => void;
   onAddOnDate: (date: string) => void;
+  /** Semana vazia: botão "Adicionar aula" */
+  onAddActivity?: () => void;
 }
 
 type DayEntry =
@@ -103,7 +107,7 @@ const mondayOf = (date: string) => {
 };
 
 // Calendário do Semestre: semana (padrão) e mês, com aulas, atividades, eventos e provas
-export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpenActivity, onOpenExam, onAddOnDate }) => {
+export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpenActivity, onOpenExam, onAddOnDate, onAddActivity }) => {
   const { schedule, exams, subjects, currentSemester } = useApp();
   // Relógio da linha "agora": atualiza a cada minuto, na virada do minuto
   const [now, setNow] = useState(() => new Date());
@@ -195,13 +199,13 @@ export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpen
           type="button"
           onClick={() => onOpenExam(en.exam)}
           className="w-full text-left rounded-xl border-2 px-2.5 py-2 bg-white dark:bg-slate-900 hover:shadow-md transition-shadow"
-          style={{ borderColor: `${k.color}99`, backgroundImage: `linear-gradient(135deg, ${k.color}1f, transparent 70%)` }}
+          style={{ borderColor: `${EXAM_COLOR}99`, backgroundImage: `linear-gradient(135deg, ${EXAM_COLOR}1f, transparent 70%)` }}
         >
           <span className="flex items-center gap-1.5">
-            <span className="h-6 w-6 shrink-0 rounded-lg flex items-center justify-center text-white" style={{ backgroundColor: k.color }}>
+            <span className="h-6 w-6 shrink-0 rounded-lg flex items-center justify-center text-white" style={{ backgroundColor: EXAM_COLOR }}>
               <GraduationCap className="h-3.5 w-3.5" />
             </span>
-            <span className="text-[10px] font-black uppercase tracking-wide ink" style={{ '--ink': k.color } as React.CSSProperties}>
+            <span className="text-[10px] font-black uppercase tracking-wide ink" style={{ '--ink': EXAM_COLOR } as React.CSSProperties}>
               <span className="lg:hidden 2xl:inline">Prova · </span>{k.short}
             </span>
           </span>
@@ -298,16 +302,16 @@ export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpen
           className={`absolute z-10 rounded-lg border-2 px-1.5 text-left overflow-hidden bg-white dark:bg-slate-900 hover:z-20 hover:shadow-md focus-visible:z-20 transition-shadow ${
             tiny ? 'py-0 flex items-center gap-1' : 'py-1'
           } ${past ? 'opacity-60' : ''}`}
-          style={{ ...pos, borderColor: `${k.color}b3`, backgroundImage: `linear-gradient(${k.color}26, ${k.color}26)` }}
+          style={{ ...pos, borderColor: `${EXAM_COLOR}b3`, backgroundImage: `linear-gradient(${EXAM_COLOR}26, ${EXAM_COLOR}26)` }}
         >
           {tiny ? (
             <>
-              <GraduationCap className="h-3 w-3 shrink-0" style={{ color: k.color }} />
+              <GraduationCap className="h-3 w-3 shrink-0" style={{ color: EXAM_COLOR }} />
               <span className="min-w-0 truncate text-[10px] font-black text-slate-900 dark:text-white">{title}</span>
             </>
           ) : (
             <>
-              <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wide ink" style={{ '--ink': k.color } as React.CSSProperties}>
+              <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-wide ink" style={{ '--ink': EXAM_COLOR } as React.CSSProperties}>
                 <GraduationCap className="h-3 w-3 shrink-0" /> <span className="truncate">{k.short}</span>
               </span>
               <span className={`block text-[11px] font-black leading-tight text-slate-900 dark:text-white ${roomy ? 'line-clamp-2' : 'truncate'}`}>{title}</span>
@@ -408,7 +412,25 @@ export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpen
         )}
       </div>
 
-      {view === 'week' ? (
+      {view === 'week' && weekDates.every((d) => entriesOn(d).length === 0) ? (
+        <div id="sem-week-empty" className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/30 px-4 py-6 text-center">
+          <Coffee className="mx-auto h-6 w-6 text-slate-400" />
+          <p className="mt-2 text-sm font-black text-slate-900 dark:text-white">Semana livre</p>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 max-w-sm mx-auto">
+            Cadastre suas aulas fixas uma vez. Elas se repetem toda semana, aqui e no Planner.
+          </p>
+          {onAddActivity && (
+            <button
+              type="button"
+              id="sem-week-empty-add"
+              onClick={onAddActivity}
+              className="mt-3 min-h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Plus className="h-4 w-4" /> Adicionar aula
+            </button>
+          )}
+        </div>
+      ) : view === 'week' ? (
         <div className="space-y-3">
           {/* Resumo da semana */}
           {(() => {
@@ -418,7 +440,9 @@ export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpen
             const hours = acts.reduce((a, e) => a + durationHours(e.sc.startTime, e.sc.endTime), 0);
             const busiest = weekDates
               .map((d, i) => ({ i, h: (entriesOn(d).filter((e) => e.kind === 'activity') as Extract<DayEntry, { kind: 'activity' }>[]).reduce((a, e) => a + durationHours(e.sc.startTime, e.sc.endTime), 0) }))
-              .sort((a, b) => b.h - a.h)[0];
+              .sort((a, b) => b.h - a.h);
+            const top = busiest[0];
+            const clearBusiest = top && top.h > 0 && (busiest[1]?.h ?? 0) < top.h - 0.01 ? top : undefined;
             const chip = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold';
             return (
               <div id="sem-week-summary" className="flex flex-wrap gap-1.5">
@@ -431,8 +455,8 @@ export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpen
                     <GraduationCap className="h-3.5 w-3.5" /> {examsN} prova{examsN > 1 ? 's' : ''}
                   </span>
                 )}
-                {busiest && busiest.h > 0 && (
-                  <span className={`${chip} bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300`}>Dia mais cheio: {WEEK_DAYS[busiest.i].short}</span>
+                {clearBusiest && (
+                  <span className={`${chip} bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300`}>Dia mais cheio: {WEEK_DAYS[clearBusiest.i].short}</span>
                 )}
               </div>
             );
@@ -580,7 +604,7 @@ export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpen
                           </span>
                           <span className="min-w-0 flex-1 text-[10px] font-bold leading-tight text-slate-500 dark:text-slate-400">
                             {isToday && <span className="block text-sky-600 dark:text-sky-400">Hoje</span>}
-                            {dayHours > 0 ? `${Math.round(dayHours * 10) / 10}h` : isToday ? '' : 'Livre'}
+                            {dayHours > 0 ? `${Math.round(dayHours * 10) / 10}h` : ''}
                           </span>
                           <button
                             type="button"
@@ -611,9 +635,9 @@ export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpen
                                 onClick={() => onOpenExam(en.exam)}
                                 title={examMainTitle(en.exam, subjects)}
                                 className="w-full min-h-7 rounded-full border px-2 py-0.5 flex items-center gap-1 text-left bg-white dark:bg-slate-900 hover:shadow-sm transition-shadow"
-                                style={{ borderColor: `${k.color}99`, backgroundImage: `linear-gradient(${k.color}1f, ${k.color}1f)` }}
+                                style={{ borderColor: `${EXAM_COLOR}99`, backgroundImage: `linear-gradient(${EXAM_COLOR}1f, ${EXAM_COLOR}1f)` }}
                               >
-                                <GraduationCap className="h-3 w-3 shrink-0" style={{ color: k.color }} />
+                                <GraduationCap className="h-3 w-3 shrink-0" style={{ color: EXAM_COLOR }} />
                                 <span className="min-w-0 truncate text-[10px] font-black text-slate-900 dark:text-white">{examMainTitle(en.exam, subjects)}</span>
                               </button>
                             );
@@ -732,7 +756,7 @@ export const SemesterCalendar: React.FC<SemesterCalendarProps> = ({ view, onOpen
                   {/* celular: pontinhos; telas grandes: nomes */}
                   <span className="flex flex-wrap gap-0.5 lg:hidden">
                     {examsHere.slice(0, 2).map((e) => (
-                      <GraduationCap key={e.key} className="h-3 w-3" style={{ color: getExamKind(e.exam.type).color }} />
+                      <GraduationCap key={e.key} className="h-3 w-3" style={{ color: EXAM_COLOR }} />
                     ))}
                     {acts.slice(0, 3).map((a) => (
                       <span key={a.key} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: a.sc.color || getActivityCategory(a.sc).color }} />

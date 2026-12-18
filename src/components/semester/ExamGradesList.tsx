@@ -160,7 +160,7 @@ export const ExamGradesList: React.FC<ExamGradesListProps> = ({ onEdit, onNew })
             <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">{examMainTitle(exam, subjects)}</h3>
             {sub && <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{sub}</p>}
             <div className="mt-1 flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[10px] text-slate-500 dark:text-slate-400">
-              <span className="ink font-black tracking-wide" style={{ ['--ink' as string]: kind.color }}>
+              <span className="ink font-black tracking-wide" style={{ ['--ink' as string]: '#f43f5e' }}>
                 {kind.short}
               </span>
               {(time || shift) && (
@@ -189,10 +189,13 @@ export const ExamGradesList: React.FC<ExamGradesListProps> = ({ onEdit, onNew })
 
           {/* Notas */}
           <div className="flex items-stretch gap-1 shrink-0">
+            {exam.expectedGrade !== undefined && (
             <div className="w-12 rounded-xl border border-slate-200 dark:border-slate-800 px-1 py-1 text-center">
               <div className="text-[8px] font-bold uppercase text-slate-400">Meta</div>
               <div className="text-xs font-black text-slate-700 dark:text-slate-200">{fmt(exam.expectedGrade)}</div>
             </div>
+            )}
+            {(diff <= 0 || exam.grade !== undefined) && (
             <label
               className={`w-12 rounded-xl px-1 py-1 text-center cursor-text border focus-within:border-sky-500 ${
                 exam.grade === undefined && diff <= 0 ? 'border-dashed border-amber-400 dark:border-amber-500/60' : 'border-slate-200 dark:border-slate-800'
@@ -212,6 +215,7 @@ export const ExamGradesList: React.FC<ExamGradesListProps> = ({ onEdit, onNew })
                 className={`w-full bg-transparent text-center text-xs font-black focus:outline-hidden placeholder:text-slate-400 ${gradeTone(exam)}`}
               />
             </label>
+            )}
           </div>
         </div>
 
@@ -226,15 +230,7 @@ export const ExamGradesList: React.FC<ExamGradesListProps> = ({ onEdit, onNew })
               >
                 <PenLine className="h-3.5 w-3.5" /> Lançar resultado
               </button>
-            ) : (
-              <button
-                id={`sem-exam-grade-${exam.id}`}
-                onClick={() => onEdit(exam, { focusResult: true })}
-                className="min-h-10 px-3 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5"
-              >
-                <PenLine className="h-3.5 w-3.5" /> Pôr nota
-              </button>
-            )
+            ) : null
           ) : (
             <button
               onClick={() => onEdit(exam, { focusResult: true })}
@@ -256,8 +252,9 @@ export const ExamGradesList: React.FC<ExamGradesListProps> = ({ onEdit, onNew })
               </button>
             ) : (
               <button
+                id={`sem-exam-add-topics-${exam.id}`}
                 onClick={() => onEdit(exam, { focusTopics: true })}
-                className="min-h-10 px-3 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 flex items-center gap-1"
+                className="min-h-10 px-3 rounded-xl text-[11px] font-bold text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1"
               >
                 <Plus className="h-3 w-3" /> Assuntos
               </button>
@@ -319,7 +316,9 @@ export const ExamGradesList: React.FC<ExamGradesListProps> = ({ onEdit, onNew })
         <div className="min-w-0">
           <h2 className="text-base font-black text-slate-900 dark:text-white">Provas e notas</h2>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            {semesterExams.length} prova{semesterExams.length === 1 ? '' : 's'} · meta {fmt(expectedAvg)} · média {fmt(releasedAvg)}
+            {semesterExams.length} prova{semesterExams.length === 1 ? '' : 's'}
+            {expectedAvg !== undefined ? ` · meta ${fmt(expectedAvg)}` : ''}
+            {releasedAvg !== undefined ? ` · média ${fmt(releasedAvg)}` : ''}
           </p>
         </div>
       </div>
