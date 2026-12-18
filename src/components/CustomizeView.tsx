@@ -60,35 +60,13 @@ export const CustomizeView: React.FC = () => {
     'h-10 w-10 shrink-0 rounded-xl flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent';
 
   return (
-    <div className="tab-root space-y-5 pb-12 max-w-3xl">
+    <div className="tab-root flex flex-col gap-5 pb-12 max-w-3xl mx-auto">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
             <SlidersHorizontal className="h-6 w-6 text-sky-600 dark:text-sky-400" /> Personalizar
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Deixe o site do seu jeito. Fica salvo na sua conta e vale para todos os semestres.</p>
-        </div>
-        {/* Roteiro de perguntas: painel, barras, método e aparência, passo a passo */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            id="customize-first-steps-btn"
-            onClick={() => {
-              showFirstSteps(userProfile.email);
-              setCurrentTab('dashboard');
-            }}
-            className="shrink-0 min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-bold"
-          >
-            Mostrar primeiros passos
-          </button>
-          <button
-            type="button"
-            id="customize-setup-wizard-btn"
-            onClick={() => setSetupOpen(true)}
-            className="shrink-0 min-h-[44px] px-4 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sm font-black inline-flex items-center gap-2"
-          >
-            <Wand2 className="h-4 w-4" /> Refazer configuração
-          </button>
         </div>
       </div>
       <SetupWizard open={setupOpen} onClose={() => setSetupOpen(false)} />
@@ -137,11 +115,13 @@ export const CustomizeView: React.FC = () => {
             Ver o painel →
           </button>
         </div>
-        <DashboardEditor widgets={widgets} unavailable={unavailable} onChange={saveWidgets} onReset={resetWidgets} onDone={() => setCurrentTab('dashboard')} />
+        <DashboardEditor widgets={widgets} unavailable={unavailable} onChange={saveWidgets} onReset={resetWidgets}  />
       </section>
 
-      {/* Barra lateral (computador) */}
-      <SidebarEditor />
+      {/* Barra lateral (computador); no celular fica depois da barra de baixo */}
+      <div className="order-last lg:order-none">
+        <SidebarEditor />
+      </div>
 
       {/* 2. Barra de baixo no celular/tablet */}
       <section id="customize-mobile-tabs" className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs p-4 sm:p-5 space-y-4">
@@ -244,6 +224,36 @@ export const CustomizeView: React.FC = () => {
             </p>
           )}
           {isDefaultTabs && <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Padrão: {DEFAULT_MOBILE_TABS.map((id) => MOBILE_TAB_OPTIONS.find((o) => o.id === id)?.short).join(', ')}.</p>}
+        </div>
+      </section>
+
+      {/* Recomeçar: ações raras, no fim da página */}
+      <section id="customize-restart" className="order-last rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs p-4 sm:p-5 space-y-3">
+        <div>
+          <h2 className="text-sm font-black text-slate-900 dark:text-white">Recomeçar</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Para rever o começo ou responder de novo as perguntas da configuração.</p>
+        </div>
+        {/* Roteiro de perguntas: painel, barras, método e aparência, passo a passo */}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            id="customize-first-steps-btn"
+            onClick={() => {
+              showFirstSteps(userProfile.email);
+              setCurrentTab('dashboard');
+            }}
+            className="shrink-0 min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-bold"
+          >
+            Mostrar primeiros passos
+          </button>
+          <button
+            type="button"
+            id="customize-setup-wizard-btn"
+            onClick={() => setSetupOpen(true)}
+            className="shrink-0 min-h-[44px] px-4 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sm font-black inline-flex items-center gap-2"
+          >
+            <Wand2 className="h-4 w-4" /> Refazer configuração
+          </button>
         </div>
       </section>
     </div>

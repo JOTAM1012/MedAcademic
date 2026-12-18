@@ -13,7 +13,8 @@ export const DashboardEditor: React.FC<{
   unavailable: DashboardWidgetId[];
   onChange: (w: Widgets) => void;
   onReset: () => void;
-  onDone: () => void;
+  /** Sem onDone (na aba Personalizar) o botão "Pronto" não aparece */
+  onDone?: () => void;
 }> = ({ widgets, unavailable, onChange, onReset, onDone }) => {
   const list = widgets.filter((w) => !unavailable.includes(w.id));
 
@@ -40,6 +41,7 @@ export const DashboardEditor: React.FC<{
           <p className="text-sm font-black text-slate-900 dark:text-white">Personalizar o painel</p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">Escolha o que aparece e a ordem. Vale para todos os seus semestres.</p>
         </div>
+        {onDone && (
         <button
           type="button"
           id="dash-edit-done"
@@ -48,6 +50,7 @@ export const DashboardEditor: React.FC<{
         >
           <Check className="h-4 w-4" /> Pronto
         </button>
+        )}
       </div>
 
       <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
@@ -73,7 +76,7 @@ export const DashboardEditor: React.FC<{
                   <span className={`block text-xs font-bold truncate ${w.visible ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400 dark:text-slate-500 line-through'}`}>
                     {meta.label}
                   </span>
-                  <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">{meta.hint}</span>
+                  <span className="block text-[10px] leading-snug text-slate-500 dark:text-slate-400 line-clamp-2">{meta.hint}</span>
                 </span>
               </button>
               <button type="button" id={`dash-edit-up-${w.id}`} aria-label={`Subir ${meta.label}`} disabled={i === 0} onClick={() => move(w.id, -1)} className={iconBtn}>
