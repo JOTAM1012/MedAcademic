@@ -1,5 +1,5 @@
-import React from 'react';
-import { GraduationCap, Check, Plus, Lock } from 'lucide-react';
+import React, { useState } from 'react';
+import { GraduationCap, Check, Plus, Lock, ChevronDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { MEDICAL_CYCLES } from '../data/medicalCycles';
 import { periodForDate, semesterBounds } from '../data/academicCalendar';
@@ -60,6 +60,9 @@ export const SemesterSwitcher: React.FC<{ readOnly?: boolean }> = ({ readOnly = 
 
   const profileN = Number((userProfile.currentSemester || "").match(/^\s*(\d{1,2})/)?.[1]) || undefined;
   const currentN = (currentSemester ? semNumber(currentSemester) : undefined) ?? profileN;
+  // compacto: só o ciclo atual aberto; os outros viram uma linha ("Ver toda a trajetória" abre tudo)
+  const [showAll, setShowAll] = useState(false);
+  const canCollapse = currentN !== undefined;
 
   return (
     <div id="semester-switcher" className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-4">
@@ -86,6 +89,18 @@ export const SemesterSwitcher: React.FC<{ readOnly?: boolean }> = ({ readOnly = 
         {MEDICAL_CYCLES.map((cycle) => {
           const st = CYCLE_STYLE[cycle.id];
           const inCycle = currentN !== undefined && cycle.semesters.some((s) => s.number === currentN);
+          if (canCollapse && !showAll && !inCycle) {
+            const total = cycle.semesters.length;
+            const doneN = cycle.semesters.filter((s) => s.number < currentN!).length;
+            const status = doneN === total ? `${doneN} de ${total} concluídos` : doneN === 0 ? 'em breve' : `${doneN} de ${total} concluídos`;
+            return (
+              <p key={cycle.id} id={`traj-cycle-${cycle.id}`} className={`text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5 ${st.chip}`}>
+                <span className={`h-2 w-2 rounded-full ${st.dot}`} /> {cycle.title}
+                <span className="normal-case tracking-normal font-semibold text-slate-500 dark:text-slate-400">· {status}</span>
+                {doneN === total && <Check className="h-3.5 w-3.5 text-emerald-500" />}
+              </p>
+            );
+          }
           return (
             <div key={cycle.id}>
               <p className={`text-[11px] font-black uppercase tracking-widest mb-2 flex items-center gap-1.5 ${st.chip}`}>
@@ -166,6 +181,18 @@ export const SemesterSwitcher: React.FC<{ readOnly?: boolean }> = ({ readOnly = 
           );
         })}
       </div>
+      {canCollapse && (
+        <button
+          type="button"
+          id="traj-toggle-all"
+          onClick={() => setShowAll((v) => !v)}
+          aria-expanded={showAll}
+          className="min-h-[36px] inline-flex items-center gap-1 text-xs font-bold text-sky-700 dark:text-sky-400 hover:underline"
+        >
+          {showAll ? 'Mostrar só o ciclo atual' : 'Ver toda a trajetória'}
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAll ? 'rotate-180' : ''}`} />
+        </button>
+      )}
     </div>
   );
 };

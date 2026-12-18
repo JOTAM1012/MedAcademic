@@ -341,7 +341,7 @@ export const ProfileView: React.FC = () => {
           <div>
             <div className="text-xs font-bold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
               <UserX className="h-3.5 w-3.5" />
-              <span>Excluir Minha Conta Acadêmica</span>
+              <span>Excluir minha conta</span>
             </div>
             <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
               Exclui a conta do usuário ({activeUser?.email || userProfile.email || 'Conta Atual'}), remove suas credenciais de acesso e efetua o logout.
@@ -353,7 +353,7 @@ export const ProfileView: React.FC = () => {
             className="shrink-0 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
           >
             <UserX className="h-4 w-4" />
-            <span>Excluir Conta</span>
+            <span>Excluir conta</span>
           </button>
         </div>
       </div>
@@ -383,7 +383,7 @@ export const ProfileView: React.FC = () => {
           </p>
         </div>
         {!isEditing ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             {!access.isAdmin && !access.lifetime && (
               <button
                 id="profile-plans-btn"
@@ -399,16 +399,17 @@ export const ProfileView: React.FC = () => {
               className="shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
             >
               <Edit3 className="h-4 w-4" />
-              <span>Editar Perfil</span>
+              <span>Editar perfil</span>
             </button>
             <button
               id="profile-logout-btn"
               onClick={logout}
-              className="shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-200 dark:border-rose-900/50 shadow-xs transition-colors cursor-pointer"
-              title="Sair da Conta (Logout)"
+              className="shrink-0 flex items-center justify-center gap-2 h-10 w-10 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-200 dark:border-rose-900/50 shadow-xs transition-colors cursor-pointer"
+              title="Sair da conta"
+              aria-label="Sair da conta"
             >
               <LogOut className="h-4 w-4" />
-              <span>Sair da Conta</span>
+              <span className="hidden sm:inline">Sair da conta</span>
             </button>
           </div>
         ) : (
@@ -495,111 +496,70 @@ export const ProfileView: React.FC = () => {
             <GoalsEditor />
           </div>
 
-          <div className="grid grid-cols-1 gap-6">
-            {/* Study Metrics (cloud sync is automatic; its status lives in the top bar) */}
-            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-                <Clock className="h-5 w-5 text-indigo-500" />
-                Métricas de Estudo
-              </h3>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
-                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Na Semana</div>
-                  <div className="flex items-end gap-1.5">
-                    <span className="text-2xl font-black text-slate-900 dark:text-white"><CountUp value={Number(hoursThisWeek)} format={fmtHours} /></span>
-                    <span className="text-sm font-semibold text-slate-500 pb-0.5">horas</span>
-                  </div>
-                  <div className="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
-                    <div 
-                      className="bg-indigo-500 h-full rounded-full transition-all" 
-                      style={{ width: `${Math.min((Number(hoursThisWeek) / userProfile.weeklyTargetHours) * 100, 100)}%` }}
-                    />
-                  </div>
-                  <div className="text-[10px] text-slate-400 mt-1.5 text-right font-medium">Meta: {userProfile.weeklyTargetHours}h</div>
+          {/* Esta semana: horas, questões e revisões num quadro só (mês e ano embaixo) */}
+          <div id="profile-week-card" className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-4">
+            <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Clock className="h-5 w-5 text-indigo-500" />
+              Esta semana
+            </h3>
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <div className="p-3 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Horas</div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white"><CountUp value={Number(hoursThisWeek)} format={fmtHours} /></div>
+                <div className="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                  <div className="bg-indigo-500 h-full rounded-full transition-all" style={{ width: `${Math.min((Number(hoursThisWeek) / userProfile.weeklyTargetHours) * 100, 100)}%` }} />
                 </div>
-
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800 flex flex-col justify-center">
-                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">No Mês</div>
-                  <div className="flex items-end gap-1.5">
-                    <span className="text-2xl font-black text-slate-900 dark:text-white"><CountUp value={Number(hoursThisMonth)} format={fmtHours} /></span>
-                    <span className="text-sm font-semibold text-slate-500 pb-0.5">horas</span>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800 flex flex-col justify-center">
-                  <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">No Ano</div>
-                  <div className="flex items-end gap-1.5">
-                    <span className="text-2xl font-black text-slate-900 dark:text-white"><CountUp value={Number(hoursThisYear)} format={fmtHours} /></span>
-                    <span className="text-sm font-semibold text-slate-500 pb-0.5">horas</span>
-                  </div>
-                </div>
+                <div className="text-[10px] text-slate-400 mt-1 font-medium">Meta: {userProfile.weeklyTargetHours}h</div>
+              </div>
+              <div id="profile-week-questions" className="p-3 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Questões</div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white"><CountUp value={weekTotal} /></div>
+                {weekPct !== undefined ? (
+                  <div className={`text-[11px] font-bold mt-1 ${pctColor(weekPct)}`}>{weekCorrect} acertos · {Math.round(weekPct)}%</div>
+                ) : (
+                  <div className="text-[10px] text-slate-400 mt-1">feitas</div>
+                )}
+              </div>
+              <div className="p-3 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Revisões</div>
+                <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white"><CountUp value={revisionsThisWeek} /></div>
+                <div className="text-[10px] text-slate-400 mt-1">feitas</div>
               </div>
             </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              No mês: <strong className="text-slate-800 dark:text-slate-100"><CountUp value={Number(hoursThisMonth)} format={fmtHours} />h</strong>
+              {' · '}No ano: <strong className="text-slate-800 dark:text-slate-100"><CountUp value={Number(hoursThisYear)} format={fmtHours} />h</strong>
+            </p>
+            {weekAreas.length > 0 ? (
+              <div className="space-y-2.5 pt-1">
+                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Acertos por área</div>
+                {weekAreas.map((ar) => {
+                  const p = Math.round((ar.correct / ar.total) * 100);
+                  return (
+                    <div key={ar.label}>
+                      <div className="flex items-center justify-between text-xs mb-1 gap-2">
+                        <span className="font-bold text-slate-700 dark:text-slate-200 truncate flex items-center gap-1.5">
+                          <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: ar.color }} />
+                          {ar.label}
+                        </span>
+                        <span className="shrink-0 text-slate-500">
+                          {ar.correct}/{ar.total} · <strong className={pctColor(p)}>{p}%</strong>
+                        </span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div className="h-full rounded-full" style={{ width: `${p}%`, backgroundColor: ar.color }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400">Nenhuma questão registrada nesta semana. Use o botão "Questões" na aba Revisões para registrar.</p>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-             {/* Weekly Questions: total, % de acertos e por área */}
-             <div id="profile-week-questions" className="sm:col-span-2 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-4">
-               <div className="flex items-center gap-4 flex-wrap">
-                 <div className="h-12 w-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center shrink-0">
-                   <FileCheck className="h-6 w-6" />
-                 </div>
-                 <div className="flex-1 min-w-0">
-                   <div className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Questões na Semana</div>
-                   <div className="flex items-baseline gap-2 flex-wrap mt-0.5">
-                     <span className="text-xl font-black text-slate-900 dark:text-white"><CountUp value={weekTotal} /></span>
-                     <span className="text-xs text-slate-500">feitas</span>
-                     {weekPct !== undefined && (
-                       <>
-                         <span className="text-slate-300 dark:text-slate-700">·</span>
-                         <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{weekCorrect} acertos</span>
-                         <span className={`text-xl font-black ${pctColor(weekPct)}`}><CountUp value={weekPct} format={(n) => `${Math.round(n)}%`} /></span>
-                       </>
-                     )}
-                   </div>
-                 </div>
-               </div>
-               {weekAreas.length > 0 ? (
-                 <div className="space-y-2.5">
-                   <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">Acertos por área</div>
-                   {weekAreas.map((ar) => {
-                     const p = Math.round((ar.correct / ar.total) * 100);
-                     return (
-                       <div key={ar.label}>
-                         <div className="flex items-center justify-between text-xs mb-1 gap-2">
-                           <span className="font-bold text-slate-700 dark:text-slate-200 truncate flex items-center gap-1.5">
-                             <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: ar.color }} />
-                             {ar.label}
-                           </span>
-                           <span className="shrink-0 text-slate-500">
-                             {ar.correct}/{ar.total} · <strong className={pctColor(p)}>{p}%</strong>
-                           </span>
-                         </div>
-                         <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                           <div className="h-full rounded-full" style={{ width: `${p}%`, backgroundColor: ar.color }} />
-                         </div>
-                       </div>
-                     );
-                   })}
-                 </div>
-               ) : (
-                 <p className="text-xs text-slate-400">Nenhuma questão registrada nesta semana. Use o botão "Questões" na aba Revisões para registrar.</p>
-               )}
-             </div>
-
-             <div className="flex flex-col gap-6 min-w-0">
-               {/* Reviews Done */}
-               <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs flex items-center gap-4">
-                 <div className="h-12 w-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center shrink-0">
-                   <BookOpen className="h-6 w-6" />
-                 </div>
-                 <div>
-                   <div className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Revisões (Semana)</div>
-                   <div className="text-xl font-black text-slate-900 dark:text-white mt-0.5"><CountUp value={revisionsThisWeek} /></div>
-                 </div>
-               </div>
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+             <div className={`flex flex-col gap-6 min-w-0 ${studyPhase === 'ciclo_basico' ? 'hidden' : ''}`}>
                {/* Provas de concurso: opcional no ciclo clínico, automática no internato, oculta no básico */}
                {studyPhase !== 'ciclo_basico' && (
                  <div id="profile-contests-card" className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs space-y-3">
@@ -644,7 +604,9 @@ export const ProfileView: React.FC = () => {
              </div>
 
              {/* Resumo do semestre atual + histórico completo */}
-             <SemesterSummaryCard onMore={() => setHistoryOpen(true)} />
+             <div className={studyPhase === 'ciclo_basico' ? 'sm:col-span-2' : ''}>
+               <SemesterSummaryCard onMore={() => setHistoryOpen(true)} />
+             </div>
           </div>
 
           <SemesterHistoryModal open={historyOpen} onClose={() => setHistoryOpen(false)} />
@@ -653,6 +615,30 @@ export const ProfileView: React.FC = () => {
           {/* Conta e senha: e-mail de acesso e trocar senha */}
           <div className="mt-6">
             <AccountPasswordCard />
+          </div>
+
+          {/* Backup: exportar e importar os dados (antes só no formulário antigo, que não abria mais) */}
+          <div id="profile-backup-card" className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-4">
+            <div>
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <Download className="h-4 w-4 text-sky-500" /> Backup dos seus dados
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Guarde uma cópia dos seus dados num arquivo no seu aparelho.</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Exportar</div>
+                <div className="text-[11px] text-slate-500">Baixa um arquivo com matérias, notas, aulas e progresso.</div>
+              </div>
+              <button
+                type="button"
+                id="profile-export-btn"
+                onClick={handleExportData}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <Download className="h-4 w-4" /> Exportar
+              </button>
+            </div>
           </div>
 
           {dangerZone}
