@@ -66,6 +66,8 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({ block, expanded = true, 
 
   // Estado local do card
   const [stepsDone, setStepsDone] = useState<Set<number>>(new Set());
+  // passos do método recolhidos: o cartão fica curto, abre quando o aluno quiser
+  const [showSteps, setShowSteps] = useState(false);
   const [total, setTotal] = useState('');
   const [correct, setCorrect] = useState('');
   const [details, setDetails] = useState(false);
@@ -230,6 +232,16 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({ block, expanded = true, 
                   </p>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">{tech.why}</p>
                 </div>
+                <button
+                  type="button"
+                  id={`review-steps-toggle-${block.id}`}
+                  aria-expanded={showSteps}
+                  onClick={() => setShowSteps((v) => !v)}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold underline underline-offset-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                >
+                  {showSteps ? 'Esconder os passos' : `Ver como fazer (${tech.steps.length} passos)`}
+                </button>
+                {showSteps && (
                 <StepList
                   steps={tech.steps}
                   color={tech.color}
@@ -244,6 +256,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({ block, expanded = true, 
                     })
                   }
                 />
+                )}
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {tech.questions ? <>sugestão: <strong className="text-slate-700 dark:text-slate-200">{tech.questions} questões</strong> · </> : null}
                   {tech.pomodoros} × {studyPrefs.shortFocusMinutes} min

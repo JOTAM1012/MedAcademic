@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookmarkCheck, CalendarDays, CheckCircle2, ClipboardCheck, HelpCircle, Play, Search, Sparkles, Undo2, X } from 'lucide-react';
+import { BookmarkCheck, CalendarDays, CheckCircle2, ClipboardCheck, Play, Search, Sparkles, Undo2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { TopicBlock } from '../types';
 import { SpacedRepetitionRulesCard } from './SpacedRepetitionRulesCard';
@@ -37,7 +37,6 @@ export const SpacedRepetitionView: React.FC<SpacedRepetitionViewProps> = () => {
     studyMethod,
     setCurrentTab,
     markTopicSeen,
-    openMethodGuide,
     reviewFocus,
     clearReviewFocus,
     replanOverdueReviews,
@@ -249,20 +248,35 @@ export const SpacedRepetitionView: React.FC<SpacedRepetitionViewProps> = () => {
     startPlanTask(t, { startTask });
   };
 
+  // Próxima revisão agendada (para o "tudo em dia" dizer quando volta)
+  const nextUp = (() => {
+    const b = cycleBlocks
+      .filter((x) => x.reviewStatus === 'revisao' && x.nextReviewDate && x.nextReviewDate > today)
+      .sort((a, c) => a.nextReviewDate!.localeCompare(c.nextReviewDate!))[0];
+    if (!b?.nextReviewDate) return null;
+    const t = new Date(today + 'T12:00:00');
+    t.setDate(t.getDate() + 1);
+    const tomorrow = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    const [, m, d] = b.nextReviewDate.split('-');
+    return { name: b.name, label: b.nextReviewDate === tomorrow ? 'amanhã' : `${d}/${m}` };
+  })();
+
   // ---------------- Render ----------------
-  const metrics: Array<{ id: string; label: string; value: number; hint: string; tone: string; onClick: () => void }> = [
+  const metrics: Array<{ id: string; label: string; short: string; value: number; hint: string; tone: string; onClick: () => void }> = [
     {
       id: 'review-metric-today',
       label: 'Para hoje',
+      short: 'Hoje',
       value: todayQueue.length,
       hint: doneToday > 0 ? `${doneToday} feita${doneToday > 1 ? 's' : ''} hoje` : 'revisões',
       tone: 'text-sky-600 dark:text-sky-400',
       onClick: () => setTab('hoje'),
     },
-    { id: 'review-metric-week', label: 'Próximos 7 dias', value: next7, hint: 'agendadas', tone: 'text-indigo-600 dark:text-indigo-400', onClick: () => setTab('agenda') },
+    { id: 'review-metric-week', label: 'Próximos 7 dias', short: '7 dias', value: next7, hint: 'agendadas', tone: 'text-indigo-600 dark:text-indigo-400', onClick: () => setTab('agenda') },
     {
       id: 'review-metric-errors',
       label: 'Erros para refazer',
+      short: 'Erros',
       value: errorsDue,
       hint: 'do caderno',
       tone: 'text-amber-600 dark:text-amber-400',
@@ -274,6 +288,7 @@ export const SpacedRepetitionView: React.FC<SpacedRepetitionViewProps> = () => {
     {
       id: 'review-metric-consolidated',
       label: 'Consolidados',
+      short: 'Fixados',
       value: consolidated,
       hint: 'temas com R4 ou mais',
       tone: 'text-emerald-600 dark:text-emerald-400',
@@ -294,25 +309,17 @@ export const SpacedRepetitionView: React.FC<SpacedRepetitionViewProps> = () => {
   return (
     <div id="tour-spaced-repetition" className="space-y-5 pb-16">
       {/* Cabeçalho */}
-      <div id="review-header" className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div id="review-header" className="flex flex-row items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">Revisões</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Revisar é tentar lembrar, não reler.</p>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Revisar é tentar lembrar, não reler.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            id="review-how-btn"
-            type="button"
-            onClick={() => openMethodGuide(2)}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/20 text-xs font-bold"
-          >
-            <HelpCircle className="h-4 w-4" /> Como funciona
-          </button>
+        <div className="flex items-center gap-2 shrink-0">
           <button
             id="open-question-log-btn"
             type="button"
             onClick={() => setIsQuestionLogOpen(true)}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black shadow-sm"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-black shadow-sm"
           >
             <ClipboardCheck className="h-4 w-4" /> Registrar questões
           </button>
@@ -348,18 +355,22 @@ export const SpacedRepetitionView: React.FC<SpacedRepetitionViewProps> = () => {
       )}
 
       {/* Métricas */}
-      <div id="review-metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+      <div id="review-metrics" className="grid grid-cols-4 gap-1.5 sm:gap-3">
         {metrics.map((m) => (
           <button
             key={m.id}
             id={m.id}
             type="button"
             onClick={m.onClick}
-            className="text-left p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 transition-colors min-w-0"
+            className="text-left px-2 py-2 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 transition-colors min-w-0"
           >
-            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">{m.label}</div>
-            <div className={`text-2xl sm:text-3xl font-black mt-0.5 tabular-nums ${m.tone}`}>{m.value}</div>
-            <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate">{m.hint}</div>
+            {/* no celular: rótulo curto e sem a linha de apoio, para a revisão aparecer sem rolar */}
+            <div className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
+              <span className="sm:hidden">{m.short}</span>
+              <span className="hidden sm:inline">{m.label}</span>
+            </div>
+            <div className={`text-xl sm:text-3xl font-black sm:mt-0.5 tabular-nums ${m.tone}`}>{m.value}</div>
+            <div className="hidden sm:block text-[11px] text-slate-400 dark:text-slate-500 truncate">{m.hint}</div>
           </button>
         ))}
       </div>
@@ -479,7 +490,9 @@ export const SpacedRepetitionView: React.FC<SpacedRepetitionViewProps> = () => {
                 text={
                   cycleBlocks.length === 0
                     ? 'Termine o estudo de um tema. A 1ª revisão aparece aqui no dia seguinte.'
-                    : 'Tudo em dia. Volte amanhã.'
+                    : nextUp
+                      ? `Próxima revisão: ${nextUp.label} · ${nextUp.name}.`
+                      : 'Tudo em dia.'
                 }
                 actionLabel={cycleBlocks.length === 0 ? 'Abrir disciplinas' : plan.next && plan.next.kind !== 'review' ? undefined : 'Ver a agenda'}
                 onAction={cycleBlocks.length === 0 ? () => setCurrentTab('structure') : () => setTab('agenda')}
@@ -673,7 +686,7 @@ export const SpacedRepetitionView: React.FC<SpacedRepetitionViewProps> = () => {
       {/* ---------------- CADERNO DE ERROS ---------------- */}
       {tab === 'erros' && <ErrorNotebook key={errFilter.n} initialFilter={errFilter.f} />}
 
-      <SpacedRepetitionRulesCard initialExpanded={false} />
+      {(tab === 'agenda' || tab === 'todos') && <SpacedRepetitionRulesCard initialExpanded={false} />}
 
       <QuestionLogModal isOpen={isQuestionLogOpen} onClose={() => setIsQuestionLogOpen(false)} />
 

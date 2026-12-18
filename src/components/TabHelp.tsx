@@ -111,6 +111,20 @@ export const TabHelpBar: React.FC<{ tab: string }> = ({ tab }) => {
               <Lightbulb className="h-4 w-4 shrink-0 mt-0.5" /> <span>{help.tip}</span>
             </p>
           )}
+          {/* Revisões: o guia do método (antes era o botão "Como funciona" no topo) */}
+          {key === 'spaced_repetition' && (
+            <button
+              type="button"
+              id="tab-help-method-btn"
+              onClick={() => {
+                setOpen(false);
+                openMethodGuide(2);
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 text-sm font-bold"
+            >
+              <BookOpen className="h-4 w-4" /> Ver o método das revisões
+            </button>
+          )}
         </div>
       </PlanModal>
     </>

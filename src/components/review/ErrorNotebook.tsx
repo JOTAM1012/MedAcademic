@@ -208,7 +208,10 @@ export const ErrorNotebook: React.FC<ErrorNotebookProps> = ({ initialFilter }) =
                   : 'Anote aqui cada questão errada: tema, por que errou e a regra certa.'}
             </p>
           </div>
+          {/* caderno vazio: os botões ficam só no aviso abaixo (um "Anotar erro") */}
+          {notes.length > 0 && (
           <div className="flex flex-col min-[400px]:flex-row gap-2 shrink-0">
+            {openNotes.length > 0 && (
             <button
               id="err-review-start"
               type="button"
@@ -218,6 +221,7 @@ export const ErrorNotebook: React.FC<ErrorNotebookProps> = ({ initialFilter }) =
             >
               <BookOpenCheck className="h-4 w-4" /> {dueNotes.length > 0 ? `Revisar caderno (${dueNotes.length})` : 'Revisar abertos'}
             </button>
+            )}
             <button
               id="err-add-btn"
               type="button"
@@ -227,6 +231,7 @@ export const ErrorNotebook: React.FC<ErrorNotebookProps> = ({ initialFilter }) =
               <Plus className="h-4 w-4" /> Anotar erro
             </button>
           </div>
+          )}
         </div>
         <button type="button" onClick={() => setHelpOpen((h) => !h)} className="mt-2 text-[11px] font-bold text-amber-800 dark:text-amber-300 min-h-[32px]" aria-expanded={helpOpen}>
           {helpOpen ? 'Fechar' : 'Como funciona o caderno?'}
