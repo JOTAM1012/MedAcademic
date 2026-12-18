@@ -10,7 +10,6 @@ import {
   Trash2,
   Star,
   CalendarDays,
-  ListChecks,
   MoreHorizontal,
   ChevronDown,
   X,
@@ -200,7 +199,8 @@ export const ChecklistView: React.FC = () => {
 
   // Colunas: "Auto" segue a tela (1/2/3); escolha fixa vale do tablet para cima (no celular sempre 1)
   const screenColumns = useColumnCount();
-  const columnCount = screenColumns === 1 ? 1 : layout.cols === 'auto' ? screenColumns : Number(layout.cols);
+  // no automático, nunca mais colunas que blocos (1 bloco ocupa a largura toda)
+  const columnCount = screenColumns === 1 ? 1 : layout.cols === 'auto' ? Math.max(1, Math.min(screenColumns, blocks.length)) : Number(layout.cols);
   // Em ordem (linha a linha, da esquerda para a direita) quando o aluno fixou colunas ou já arrumou os blocos;
   // senão, masonry: cada bloco vai para a coluna mais "baixa" (estimativa pela quantidade de itens)
   const inOrder = layout.cols !== 'auto' || layout.manual;
@@ -445,7 +445,7 @@ export const ChecklistView: React.FC = () => {
             type="button"
             id={`${idp}-edit-${item.id}`}
             onClick={() => setEditingItem({ id: item.id, text: item.text, where })}
-            className={`p-1 rounded-md text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:opacity-0 can-hover:group-hover:opacity-100 hover:text-sky-500`}
+            className={`p-1 rounded-md text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:hidden can-hover:group-hover:inline-flex can-hover:group-focus-within:inline-flex hover:text-sky-500`}
             aria-label="Editar item"
             title="Editar"
           >
@@ -461,7 +461,7 @@ export const ChecklistView: React.FC = () => {
                 onClick={() => setDetailsOpen((o) => ({ ...o, [uiKey]: !open }))}
                 aria-expanded={open}
                 className={`p-1 rounded-md inline-flex items-center gap-0.5 text-[10px] font-bold transition-colors ${
-                  open || pr.total ? 'text-sky-500' : `text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:opacity-0 can-hover:group-hover:opacity-100 hover:text-sky-500`
+                  open || pr.total ? 'text-sky-500' : `text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:hidden can-hover:group-hover:inline-flex can-hover:group-focus-within:inline-flex hover:text-sky-500`
                 }`}
                 aria-label={open ? 'Esconder subitens' : 'Subitens'}
                 title={pr.total ? 'Subitens' : 'Adicionar subitens (opcional)'}
@@ -480,7 +480,7 @@ export const ChecklistView: React.FC = () => {
           <button
             onClick={() => updateChecklistItem(item.id, { important: !item.important })}
             className={`p-1 rounded-md transition-colors ${
-              item.important ? 'text-amber-500' : `text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:opacity-0 can-hover:group-hover:opacity-100 hover:text-amber-500`
+              item.important ? 'text-amber-500' : `text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:hidden can-hover:group-hover:inline-flex can-hover:group-focus-within:inline-flex hover:text-amber-500`
             }`}
             aria-label={item.important ? 'Remover dos essenciais' : 'Marcar como essencial'}
             title="Essencial"
@@ -489,7 +489,7 @@ export const ChecklistView: React.FC = () => {
           </button>
           <label
             className={`relative p-1 rounded-md cursor-pointer transition-colors ${
-              item.dueDate ? 'text-sky-500' : `text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:opacity-0 can-hover:group-hover:opacity-100 hover:text-sky-500`
+              item.dueDate ? 'text-sky-500' : `text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:hidden can-hover:group-hover:inline-flex can-hover:group-focus-within:inline-flex hover:text-sky-500`
             }`}
             title="Definir data (aparece no Planner)"
           >
@@ -504,7 +504,7 @@ export const ChecklistView: React.FC = () => {
           </label>
           <button
             onClick={() => deleteChecklistItem(item.id, { undo: true })}
-            className={`p-1 rounded-md text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:opacity-0 can-hover:group-hover:opacity-100 hover:text-rose-500`}
+            className={`p-1 rounded-md text-slate-400 dark:text-slate-300/70 ${touchHide} can-hover:hidden can-hover:group-hover:inline-flex can-hover:group-focus-within:inline-flex hover:text-rose-500`}
             aria-label="Excluir item"
             title="Excluir (ou deslize o item para a esquerda)"
           >
@@ -605,15 +605,6 @@ export const ChecklistView: React.FC = () => {
                   <MoreHorizontal className="h-4 w-4" />
                 </button>
               )}
-              <button
-                id={`checklist-delete-block-${block.id}`}
-                onClick={() => removeBlock(block, items.length)}
-                className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                aria-label={`Excluir bloco ${block.name}`}
-                title="Excluir bloco"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
               {menuFor === block.id && (
                 <div
                   onClick={(e) => e.stopPropagation()}
@@ -765,7 +756,7 @@ export const ChecklistView: React.FC = () => {
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">Checklist</h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Blocos de anotação. ⭐ destaca, 📅 leva ao Planner.
+            Suas listas, separadas em blocos.
           </p>
           {total > 0 && (
             <div className="flex items-center gap-2 mt-2">
@@ -786,6 +777,7 @@ export const ChecklistView: React.FC = () => {
           )}
         </div>
         <div className="shrink-0 flex flex-col items-end gap-2">
+          {blocks.length > 0 && (
           <button
             id="checklist-new-block-btn"
             onClick={(e) => {
@@ -797,6 +789,7 @@ export const ChecklistView: React.FC = () => {
           >
             <Plus className="h-4 w-4" /> Novo bloco
           </button>
+          )}
           {/* Colunas: só do tablet para cima (no celular é sempre 1) */}
           {blocks.length > 1 && screenColumns > 1 && (
             <div className="flex items-center gap-2">
@@ -928,12 +921,7 @@ export const ChecklistView: React.FC = () => {
             </div>
           ))}
         </div>
-      ) : (
-        <div className="text-center py-6 text-slate-400">
-          <ListChecks className="h-8 w-8 mx-auto mb-2" />
-          <p className="text-xs">Seus blocos aparecem aqui.</p>
-        </div>
-      )}
+      ) : null}
     </div>
   );
 };
