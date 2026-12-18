@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { confirmDialog } from './shared/ConfirmDialog';
 import IconSwap from './shared/IconSwap';
 import { motion } from 'motion/react';
 import {
@@ -17,7 +18,6 @@ import {
   Rocket,
   CalendarCheck,
   BellRing,
-  Smartphone,
   Coffee,
   Timer,
   Zap,
@@ -78,6 +78,7 @@ export const StudyStopwatchView: React.FC = () => {
   const [isStudyCycleModalOpen, setIsStudyCycleModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [earlyTip, setEarlyTip] = useState(false);
+  const [showTaskSteps, setShowTaskSteps] = useState(false);
   const [freeDone, setFreeDone] = useState(false);
   const [alarmMin, setAlarmMin] = useState<number | null>(() => {
     try {
@@ -102,6 +103,18 @@ export const StudyStopwatchView: React.FC = () => {
   const cycleStep = cycle ? cycle.steps[cycle.index] : undefined;
   const isWaitingNextStep = !!cycle && cycle.phase === 'work' && !timer.isRunning;
   const isBreak = timer.mode === 'short_break' || timer.mode === 'medium_break' || timer.mode === 'long_break';
+  // modo foco limpo: com o foco correndo, só o relógio e os controles
+  const focusRunning = timer.isRunning && !isBreak;
+  // reiniciar pergunta antes quando já passou mais de 1 minuto
+  const safeReset = async () => {
+    const total = timer.customDurationSeconds || pomodoroSettings.workMinutes * 60;
+    const spent = timer.mode === 'stopwatch' ? timer.elapsedSeconds : isBreak ? 0 : total - timer.timeLeftSeconds;
+    if (spent > 60) {
+      const ok = await confirmDialog({ title: 'Zerar este foco?', message: 'O tempo feito não será salvo.', confirmLabel: 'Zerar', cancelLabel: 'Continuar' });
+      if (!ok) return;
+    }
+    resetTimer();
+  };
 
   // Nova tarefa: limpa avisos da anterior
   useEffect(() => {
@@ -396,37 +409,35 @@ export const StudyStopwatchView: React.FC = () => {
   return (
     <div className="space-y-5 pb-12">
       {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-row items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">Pomodoro</h1>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300">
-              Conte blocos, não horas
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Um bloco de foco com uma tarefa concreta, depois uma pausa de verdade.</p>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">Pomodoro</h1>
+          <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400">Um bloco de foco com uma tarefa concreta, depois uma pausa de verdade.</p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+        <div className="flex items-center gap-2 shrink-0 sm:justify-end">
           <button
             id="open-pomodoro-settings-btn"
             type="button"
             onClick={() => setIsSettingsOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-xs transition-all cursor-pointer"
+            className="flex items-center justify-center gap-2 h-11 w-11 sm:w-auto sm:px-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-xs transition-all cursor-pointer"
             title="Configurar tempos de foco e pausas"
+            aria-label="Editar tempos"
           >
             <Settings className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-            <span>Editar tempos</span>
+            <span className="hidden sm:inline">Editar tempos</span>
           </button>
 
           <button
             id="open-study-cycle-btn"
             type="button"
             onClick={() => setIsStudyCycleModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-amber-500/60 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/10 font-black text-xs transition-all cursor-pointer"
+            className="flex items-center justify-center gap-2 h-11 w-11 sm:w-auto sm:px-4 rounded-2xl border border-amber-500/60 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/10 font-black text-xs transition-all cursor-pointer"
+            title={cycle ? 'Ciclo em andamento' : 'Ciclos de estudo'}
+            aria-label={cycle ? 'Ciclo em andamento' : 'Ciclos de estudo'}
           >
             <RotateCcw className="h-4 w-4" />
-            <span>{cycle ? 'Ciclo em andamento' : 'Ciclos de estudo'}</span>
+            <span className="hidden sm:inline">{cycle ? 'Ciclo em andamento' : 'Ciclos de estudo'}</span>
           </button>
         </div>
       </div>
@@ -435,7 +446,7 @@ export const StudyStopwatchView: React.FC = () => {
       {task && (
         <div
           id="pomo-task-card"
-          className={`max-w-2xl mx-auto rounded-3xl border p-4 sm:p-5 shadow-sm ${
+          className={`max-w-2xl mx-auto rounded-3xl border p-3 sm:p-4 shadow-sm ${
             taskFinished
               ? 'border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/20'
               : 'border-sky-500/30 bg-sky-50/70 dark:bg-sky-950/20'
@@ -449,7 +460,7 @@ export const StudyStopwatchView: React.FC = () => {
               <p className={`text-[10px] font-black uppercase tracking-wider ${taskFinished ? 'text-emerald-700 dark:text-emerald-400' : 'text-sky-700 dark:text-sky-400'}`}>
                 {taskFinished ? 'Foco concluído' : 'Tarefa deste foco'}
               </p>
-              <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug line-clamp-2">{task.title}</h2>
+              <h2 className={`text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug ${taskFinished ? 'line-clamp-2' : 'truncate'}`} title={task.title}>{task.title}</h2>
             </div>
             <button
               type="button"
@@ -465,7 +476,7 @@ export const StudyStopwatchView: React.FC = () => {
 
           {!taskFinished && (
             <>
-              {task.steps && task.steps.length > 0 && (
+              {showTaskSteps && task.steps && task.steps.length > 0 && (
                 <ol id="pomo-task-steps" className="mt-3 space-y-1.5">
                   {task.steps.map((s, i) => {
                     const [head, rest] = splitStep(s);
@@ -501,7 +512,18 @@ export const StudyStopwatchView: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  {task.steps && task.steps.length > 0 && (
+                    <button
+                      type="button"
+                      id="pomo-task-steps-toggle"
+                      onClick={() => setShowTaskSteps((v) => !v)}
+                      aria-expanded={showTaskSteps}
+                      className="min-h-[40px] px-2 text-xs font-bold text-sky-700 dark:text-sky-300 hover:underline"
+                    >
+                      {showTaskSteps ? 'Esconder passos' : `Ver passos (${task.steps.length})`}
+                    </button>
+                  )}
                   <button
                     type="button"
                     id="pomo-finished-early"
@@ -578,6 +600,7 @@ export const StudyStopwatchView: React.FC = () => {
       {/* Relógio */}
       <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-b from-white to-slate-50/60 dark:from-slate-900 dark:to-slate-950 p-4 sm:p-8 shadow-lg text-center max-w-2xl mx-auto">
         {/* Formatos */}
+        {!focusRunning && (<>
         <div id="pomo-presets" className="grid grid-cols-3 gap-2" role="group" aria-label="Formato do foco">
           {presets.map((p) => {
             const active = activePreset === p.id;
@@ -613,6 +636,7 @@ export const StudyStopwatchView: React.FC = () => {
         >
           Mudar meus blocos
         </button>
+        </>)}
 
         {/* Alarme do cronômetro livre */}
         {timer.mode === 'stopwatch' && (
@@ -798,7 +822,7 @@ export const StudyStopwatchView: React.FC = () => {
         <div className="flex items-center justify-center gap-3 sm:gap-4 flex-wrap">
           <button
             id="timer-reset-btn"
-            onClick={resetTimer}
+            onClick={safeReset}
             className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
             title="Reiniciar tempo"
             aria-label="Reiniciar tempo"
@@ -833,7 +857,7 @@ export const StudyStopwatchView: React.FC = () => {
         </div>
 
         {/* Disciplina do foco (quando não veio de uma tarefa) */}
-        {!task && !cycle && (
+        {!task && !cycle && !focusRunning && (
           <div className="mt-5 max-w-sm mx-auto text-left">
             <label htmlFor="pomo-subject-select" className="block text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
               Disciplina deste foco
@@ -858,7 +882,7 @@ export const StudyStopwatchView: React.FC = () => {
         )}
 
         {/* Pausas manuais */}
-        {!task && !cycle && (
+        {!task && !cycle && !focusRunning && (
           <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
               <Coffee className="h-3.5 w-3.5" /> Pausa:
@@ -884,7 +908,8 @@ export const StudyStopwatchView: React.FC = () => {
           </div>
         )}
 
-        {/* Som ambiente */}
+        {/* Som ambiente (volta ao pausar) */}
+        {!focusRunning && (
         <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-center gap-2">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
             <Headphones className="h-3.5 w-3.5" /> Som ambiente:
@@ -909,10 +934,11 @@ export const StudyStopwatchView: React.FC = () => {
             </button>
           ))}
         </div>
+        )}
       </div>
 
-      {/* Blocos de foco + dica fixa */}
-      <div className="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* Blocos de foco (as dicas "Para o foco render" estão na Ajuda) */}
+      <div className="max-w-2xl mx-auto">
         <div id="pomo-focus-count" className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
           <p className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">Blocos de foco</p>
           <div className="mt-2 flex items-end gap-4">
@@ -938,29 +964,6 @@ export const StudyStopwatchView: React.FC = () => {
           <p className="mt-2 text-[11px] text-slate-600 dark:text-slate-400">Conte blocos, não horas: cada bloco cheio de estudo ativo vale mais que horas relendo.</p>
         </div>
 
-        <div id="pomo-tip" className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-          <p className="text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">Para o foco render</p>
-          <ul className="mt-2 space-y-2 text-xs text-slate-700 dark:text-slate-300">
-            <li className="flex items-start gap-2">
-              <Smartphone className="h-4 w-4 shrink-0 text-rose-500" />
-              <span>
-                <strong className="text-slate-900 dark:text-white">Celular longe</strong>, de preferência em outro cômodo.
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <Coffee className="h-4 w-4 shrink-0 text-emerald-500" />
-              <span>
-                <strong className="text-slate-900 dark:text-white">Pausa de verdade:</strong> levante, beba água, olhe para longe.
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <Target className="h-4 w-4 shrink-0 text-sky-500" />
-              <span>
-                <strong className="text-slate-900 dark:text-white">Uma tarefa por bloco</strong>, com técnica ativa (questões, flashcards, explicar em voz alta).
-              </span>
-            </li>
-          </ul>
-        </div>
       </div>
 
       <StudyCycleModal

@@ -235,6 +235,16 @@ export const TAB_HELP: Record<string, TabHelp> = {
         title: 'Salvar',
         steps: ['Ao terminar, o tempo é salvo sozinho na disciplina.', 'Esse tempo aparece no Dashboard e no Perfil.'],
       },
+      {
+        emoji: '🎯',
+        title: 'Para o foco render',
+        steps: [
+          'Celular longe, de preferência em outro cômodo.',
+          'Pausa de verdade: levante, beba água, olhe para longe.',
+          'Uma tarefa por bloco, com técnica ativa (questões, flashcards, explicar em voz alta).',
+          'Enquanto o foco corre, a tela mostra só o relógio. As outras opções voltam quando você pausa.',
+        ],
+      },
     ],
     tip: 'O cronômetro continua contando se você mudar de aba no site.',
   },
