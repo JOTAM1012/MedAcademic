@@ -5,7 +5,7 @@ import { AreaPicker } from '../AreaPicker';
 import { SpecialtyPicker } from '../SpecialtyPicker';
 import { MEDICAL_AREAS, getMedicalArea, getSpecialty, isClinicaMedica } from '../../data/areas';
 import { CycleSubjectForm } from './CycleSubjectForm';
-import { cycleOfSemester, getSubjectFormat } from '../../data/subjectFormats';
+import { cycleOfSemester, getSubjectFormat, SUGGESTION_AREA } from '../../data/subjectFormats';
 import type { SubjectFormat, SubjectOrganization } from '../../types';
 import Segmented from '../shared/Segmented';
 import Stepper, { Step } from '../shared/Stepper';
@@ -138,7 +138,8 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ isOpen, onClos
   // Enter num campo avança o passo (ou cria, no último) em vez de salvar direto
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (step < 3) {
+    // Disciplina: 2 passos (Tipo → Dados); módulo: 3 (… → Vínculos)
+    if (step < (kind === 'module' ? 3 : 2)) {
       if (!nextDisabled) goToStep(step + 1);
       return;
     }
@@ -300,6 +301,11 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ isOpen, onClos
               onFormat={setFormat}
               name={name}
               onName={setName}
+              onPickSuggestion={(n) => {
+                setName(n);
+                // já marca a grande área da sugestão (o aluno pode trocar)
+                if (cycle === 'ciclo_clinico' && SUGGESTION_AREA[n]) setArea(SUGGESTION_AREA[n]);
+              }}
               organization={organization}
               onOrganization={setOrganization}
               tutorialCount={tutorialCount}
@@ -364,10 +370,43 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ isOpen, onClos
           </div>
           </>
           )}
+          {/* Disciplina: entra num módulo da faculdade (opcional) */}
+          {kind === 'subject' && (
+            <div>
+              <label className={labelCls} htmlFor="subject-module">
+                Faz parte de um módulo da faculdade? <span className="font-medium text-slate-400">(opcional)</span>
+              </label>
+              {modules.length > 0 ? (
+                <select id="subject-module" value={moduleId} onChange={(e) => setModuleId(e.target.value)} className={inputCls}>
+                  <option value="">Não / nenhum</option>
+                  {modules.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <>
+                  <input
+                    id="subject-module"
+                    type="text"
+                    placeholder="Ex: Saúde da Criança, Módulo IV..."
+                    value={moduleName}
+                    onChange={(e) => setModuleName(e.target.value)}
+                    className={inputCls}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Dica: crie o módulo em "Módulo da faculdade" acima para ele ter os próprios assuntos e vínculos.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
           </div>
           </Step>
 
-          {/* Passo 3: vínculos opcionais + resumo; o botão final cria */}
+          {/* Passo 3 (só módulo): vínculos opcionais + resumo; o botão final cria */}
+          {kind === 'module' && (
           <Step title="Vínculos">
           <div className="space-y-4">
           {/* Resumo do que vai ser criado */}
@@ -422,41 +461,10 @@ export const AddSubjectModal: React.FC<AddSubjectModalProps> = ({ isOpen, onClos
               </p>
             ))}
 
-          {/* Disciplina: entra num módulo da faculdade (opcional) */}
-          {kind === 'subject' && (
-            <div>
-              <label className={labelCls} htmlFor="subject-module">
-                Faz parte de um módulo da faculdade? <span className="font-medium text-slate-400">(opcional)</span>
-              </label>
-              {modules.length > 0 ? (
-                <select id="subject-module" value={moduleId} onChange={(e) => setModuleId(e.target.value)} className={inputCls}>
-                  <option value="">Não / nenhum</option>
-                  {modules.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <>
-                  <input
-                    id="subject-module"
-                    type="text"
-                    placeholder="Ex: Saúde da Criança, Módulo IV..."
-                    value={moduleName}
-                    onChange={(e) => setModuleName(e.target.value)}
-                    className={inputCls}
-                  />
-                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Dica: crie o módulo em "Módulo da faculdade" acima para ele ter os próprios assuntos e vínculos.
-                  </p>
-                </>
-              )}
-            </div>
-          )}
 
           </div>
           </Step>
+          )}
           </Stepper>
         </form>
       </div>

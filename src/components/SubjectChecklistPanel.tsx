@@ -62,6 +62,14 @@ export const SubjectChecklistPanel: React.FC<Props> = ({ subject }) => {
   const [renaming, setRenaming] = useState<{ from: string; to: string } | null>(null);
   const [scheduling, setScheduling] = useState<string | null>(null);
   const [seqCount, setSeqCount] = useState(fmt.sequence?.count || 6);
+  // disciplina nova: o primeiro item já cria o grupo com o nome da disciplina
+  const [firstItem, setFirstItem] = useState('');
+  const addFirstItem = () => {
+    const list = firstItem.split(/\n|;/);
+    if (!list.some((t) => t.trim())) return;
+    addTopics(subject.name.trim() || GERAL, list);
+    setFirstItem('');
+  };
 
   const subjectTopics = useMemo(() => topics.filter((t) => t.subjectId === subject.id), [topics, subject.id]);
 
@@ -234,9 +242,32 @@ export const SubjectChecklistPanel: React.FC<Props> = ({ subject }) => {
         </div>
       )}
       {modules.length === 0 && !fmt.sequence && (
-        <p className="text-center text-xs text-slate-500 py-6">
-          Crie o primeiro {fmt.group.toLowerCase()} acima e adicione os {fmt.items} para marcar como visto.
-        </p>
+        <div id="checklist-first-item" className="rounded-2xl border border-dashed p-4 space-y-2" style={{ borderColor: `${accent}66` }}>
+          <p className="text-xs font-bold text-slate-700 dark:text-slate-200">Comece pelos {fmt.items}</p>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addFirstItem();
+            }}
+          >
+            <input
+              id="checklist-first-item-input"
+              type="text"
+              autoFocus
+              value={firstItem}
+              onChange={(e) => setFirstItem(e.target.value)}
+              placeholder="Escreva um e aperte Enter"
+              className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+            />
+            <button type="submit" disabled={!firstItem.trim()} className="shrink-0 flex items-center gap-1 px-3 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-40" style={{ backgroundColor: accent }}>
+              <Plus className="h-3.5 w-3.5" /> Adicionar
+            </button>
+          </form>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Eles entram em "{subject.name}". Se quiser separar por {fmt.groups.toLowerCase()}, crie outro acima.
+          </p>
+        </div>
       )}
 
       {/* Matérias */}

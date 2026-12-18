@@ -78,6 +78,8 @@ interface Props {
   storageKey: string;
   addLabel: string;
   onAdd: () => void;
+  /** esconde o cartão de criar no fim da estante (quando o botão do topo já faz o mesmo) */
+  hideAddCard?: boolean;
   onEdit: (s: Subject) => void;
   /** cadastrar disciplina (atalho ao lado da lista; na visão por módulos o cartão da estante cria módulo) */
   onAddSubject?: (shelf: Shelf) => void;
@@ -98,6 +100,7 @@ export const StructureWorkspace: React.FC<Props> = ({
   storageKey,
   addLabel,
   onAdd,
+  hideAddCard,
   onEdit,
   onAddSubject,
   onQuickAdd,
@@ -231,13 +234,20 @@ export const StructureWorkspace: React.FC<Props> = ({
   const openList = shelf && open && shelf.items.some((s) => s.id === open.id) ? ordered.map((r) => r.s.id) : [];
   const openIdx = open ? openList.indexOf(open.id) : -1;
 
+  // no computador o menu lateral fica por cima: a janela abre ao lado dele, inteira
+  const sidebarGap =
+    open && typeof window !== 'undefined' && window.innerWidth >= 1024
+      ? Math.round(document.getElementById('tour-sidebar')?.getBoundingClientRect().right ?? 0)
+      : 0;
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       // Esc dentro de um campo cancela a edição, não fecha o caderno
       const el = (e.target instanceof HTMLElement ? e.target : null) || (document.activeElement as HTMLElement | null);
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      // (campo vazio não tem o que cancelar: Esc fecha o caderno)
+      if (el && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && (el as HTMLInputElement).value !== ''))) return;
       // outra janela por cima (modal, confirmação, plano) fecha primeiro
       const win = document.getElementById('struct-window');
       const stacked = Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"], .app-modal, [data-plan-stacked]')).some(
@@ -467,10 +477,12 @@ export const StructureWorkspace: React.FC<Props> = ({
             </button>
           );
         })}
-        <button type="button" onClick={onAdd} className="aw-notebook aw-notebook--add">
-          <Plus className="h-5 w-5" />
-          <span className="text-[11px] font-bold">{addLabel}</span>
-        </button>
+        {!hideAddCard && (
+          <button type="button" onClick={onAdd} className="aw-notebook aw-notebook--add">
+            <Plus className="h-5 w-5" />
+            <span className="text-[11px] font-bold">{addLabel}</span>
+          </button>
+        )}
       </div>
       </div>
 
@@ -584,7 +596,7 @@ export const StructureWorkspace: React.FC<Props> = ({
       {/* Disciplina aberta: janela em forma de caderno */}
       {open &&
         createPortal(
-          <div className="aw-window-wrap" role="presentation">
+          <div className="aw-window-wrap" role="presentation" style={sidebarGap ? { paddingLeft: sidebarGap + 20 } : undefined}>
             <div className="aw-window-backdrop" onClick={() => setOpenId(null)} />
             <div id="struct-window" role="dialog" aria-modal="true" aria-label={subjectName(open)} className="aw-window nb" style={{ '--aw-color': subjectColor(open) } as React.CSSProperties}>
               <Rings n={RINGS_BIG} />

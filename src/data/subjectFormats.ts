@@ -126,6 +126,20 @@ export const DISCIPLINE_SUGGESTIONS: Record<'ciclo_basico' | 'ciclo_clinico', st
   ciclo_clinico: ['Semiologia', 'Patologia', 'Farmacologia Clínica', 'Clínica Médica', 'Cirurgia', 'Pediatria', 'Ginecologia e Obstetrícia', 'Psiquiatria', 'Saúde Coletiva', 'Bioética'],
 };
 
+/** grande área já marcada ao escolher uma sugestão do Ciclo Clínico (o aluno pode trocar) */
+export const SUGGESTION_AREA: Record<string, string> = {
+  Semiologia: 'Clínica Médica',
+  Patologia: 'Clínica Médica',
+  'Farmacologia Clínica': 'Clínica Médica',
+  'Clínica Médica': 'Clínica Médica',
+  Psiquiatria: 'Clínica Médica',
+  Cirurgia: 'Cirurgia',
+  Pediatria: 'Pediatria',
+  'Ginecologia e Obstetrícia': 'Ginecologia',
+  'Saúde Coletiva': 'Preventiva',
+  Bioética: 'Preventiva',
+};
+
 export const CYCLE_INFO: Record<CycleId, { label: string; color: string }> = {
   ciclo_basico: { label: 'Ciclo Básico', color: '#3db489' },
   ciclo_clinico: { label: 'Ciclo Clínico', color: '#3db489' },

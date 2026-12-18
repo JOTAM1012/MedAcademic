@@ -9,6 +9,8 @@ interface Props {
   onFormat: (f: SubjectFormat) => void;
   name: string;
   onName: (n: string) => void;
+  /** sugestão escolhida (para marcar a grande área junto) */
+  onPickSuggestion?: (n: string) => void;
   organization: SubjectOrganization;
   onOrganization: (o: SubjectOrganization) => void;
   tutorialCount?: number;
@@ -18,7 +20,7 @@ interface Props {
 const labelCls = 'block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5';
 
 // Campos do cadastro de disciplina no Básico/Clínico: Formato → Nome → Como organizar
-export const CycleSubjectForm: React.FC<Props> = ({ cycle, format, onFormat, name, onName, organization, onOrganization, tutorialCount, onTutorialCount }) => {
+export const CycleSubjectForm: React.FC<Props> = ({ cycle, format, onFormat, name, onName, onPickSuggestion, organization, onOrganization, tutorialCount, onTutorialCount }) => {
   const isTutoria = format === 'tutoria';
   const info = format ? getSubjectFormat(format) : null;
   const suggestions = format === 'personalizada' ? DISCIPLINE_SUGGESTIONS[cycle] : [];
@@ -83,7 +85,7 @@ export const CycleSubjectForm: React.FC<Props> = ({ cycle, format, onFormat, nam
               <button
                 key={s}
                 type="button"
-                onClick={() => onName(s)}
+                onClick={() => (onPickSuggestion ? onPickSuggestion(s) : onName(s))}
                 className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors ${
                   name === s
                     ? 'border-indigo-500 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold'

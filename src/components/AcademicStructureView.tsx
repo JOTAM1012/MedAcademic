@@ -315,6 +315,7 @@ export const AcademicStructureView: React.FC<AcademicStructureViewProps> = ({ on
               <FileClock className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">Provas anteriores</span>
             </button>
           )}
+          {subjects.length > 0 && (
           <button
             id="academic-add-subject-btn"
             onClick={onOpenAddSubject}
@@ -324,6 +325,7 @@ export const AcademicStructureView: React.FC<AcademicStructureViewProps> = ({ on
           >
             <Plus className="h-3.5 w-3.5 shrink-0" /> Nova disciplina
           </button>
+          )}
         </div>
       </div>
 
@@ -380,6 +382,7 @@ export const AcademicStructureView: React.FC<AcademicStructureViewProps> = ({ on
             exams={exams}
             storageKey={mode === 'area' ? 'medacademic_struct_shelf_area' : 'medacademic_struct_shelf_module'}
             addLabel={mode === 'area' ? 'Nova disciplina' : 'Novo módulo'}
+            hideAddCard={mode === 'area'}
             onAdd={() => {
               // "Novo módulo" já abre o cadastro em "Módulo da faculdade"
               try {
